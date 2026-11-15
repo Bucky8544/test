@@ -93,6 +93,12 @@ h1, h2, h3, p { margin: 0; }
   animation: pop .25s ease;
 }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.quest.art {
+  min-height: 128px; align-items: flex-end;
+  background: linear-gradient(90deg, rgba(12, 11, 10, .88) 0%, rgba(12, 11, 10, .55) 45%, rgba(12, 11, 10, .05) 80%), var(--img) center 38% / cover no-repeat, var(--surface);
+}
+.quest.art .q-body h3 { font-size: 19px; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); }
+.quest.art .q-body p { color: var(--text); opacity: .85; text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .quest.done { opacity: .72; }
 .quest.done h3 { text-decoration: line-through; text-decoration-color: var(--muted); }
 .q-ico { font-size: 30px; width: 46px; height: 46px; display: grid; place-items: center; background: var(--surface2); border-radius: var(--radius); flex: none; }
