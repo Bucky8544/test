@@ -266,7 +266,7 @@ function viewStats(s) {
     if (k > t) return '<i class="fut"></i>';
     const due = dueList(k).filter(h => entry(k, h.id)?.s !== 'skip');
     const ratio = due.length ? due.filter(h => entry(k, h.id)?.s === 'done').length / due.length : 0;
-    const bg = ratio ? `background:color-mix(in srgb, var(--accent2) ${Math.round(25 + ratio * 75)}%, var(--surface2))` : '';
+    const bg = ratio ? `background:color-mix(in srgb, var(--accent) ${Math.round(25 + ratio * 75)}%, var(--surface2))` : '';
     return `<i class="${k === t ? 'now' : ''}" style="${bg}" title="Jour ${i + 1}"></i>`;
   }).join('');
   const doneDays = Math.min(Math.max(s.dayNum, 1), p.programDays);
@@ -298,7 +298,7 @@ function viewStats(s) {
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Saison · ${esc(parse(t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</span><span class="chip">${endOfMonth} j restants</span></div>
     <div class="rank"><span class="medal">${rank[2]}</span>
-      <div style="flex:1"><div style="font-size:22px;font-weight:900">${rank[0]}</div>
+      <div style="flex:1"><b style="display:block;font-size:22px;font-weight:900">${rank[0]}</b>
         <div class="muted small" style="margin:2px 0 8px">${seasonXp} XP cette saison${next ? ` · ${next[1] - seasonXp} XP avant ${next[0]}` : ' · rang maximal'}</div>
         <div class="bar"><i style="width:${next ? ((seasonXp - rank[1]) / (next[1] - rank[1])) * 100 : 100}%"></i></div></div>
     </div>
@@ -316,9 +316,9 @@ function radar(attrs) {
   const poly = r => ids.map((_, i) => pt(i, r).map(v => v.toFixed(1)).join(',')).join(' ');
   const val = ids.map((a, i) => pt(i, R * Math.max(0.06, (attrs[a] || 0) / max)).map(v => v.toFixed(1)).join(',')).join(' ');
   return `<svg class="radar" viewBox="0 0 220 220" role="img" aria-label="Répartition des attributs">
-    ${[1, 0.66, 0.33].map(f => `<polygon points="${poly(R * f)}" fill="none" stroke="#2b3050"/>`).join('')}
-    ${ids.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${C}" y1="${C}" x2="${x}" y2="${y}" stroke="#2b3050"/>`; }).join('')}
-    <polygon points="${val}" fill="rgba(124,92,255,.35)" stroke="#9d85ff" stroke-width="2"/>
+    ${[1, 0.66, 0.33].map(f => `<polygon points="${poly(R * f)}" fill="none" stroke="#3a342d"/>`).join('')}
+    ${ids.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${C}" y1="${C}" x2="${x}" y2="${y}" stroke="#3a342d"/>`; }).join('')}
+    <polygon points="${val}" fill="rgba(255,106,0,.35)" stroke="#ff6a00" stroke-width="2"/>
     ${ids.map((a, i) => { const [x, y] = pt(i, R + 18); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16">${ATTRS[a].icon}</text>`; }).join('')}
   </svg>`;
 }
