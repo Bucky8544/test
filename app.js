@@ -16,7 +16,9 @@ const DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']; // index = Date.getDay()
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const EMOJIS = ['⏰', '🏃', '💪', '📚', '🧘', '💧', '🥗', '🚿', '✍️', '🎯', '💻', '🎸', '🛏️', '🚭', '📵', '🤝', '🧹', '💰', '🌍', '⭐'];
 // Illustrations des cartes de quêtes, par icône (fichiers dans assets/quests/). Sans entrée, la carte garde son emoji.
-const QUEST_ART = { '⏰': 'reveil' };
+const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
+  '⏰': ['reveil', 38], '🏃': ['course', 15], '🚿': ['douche', 18], '💧': ['eau', 14], '✍️': ['journal', 24], '📚': ['lecture', 28],
+};
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 const SUGGESTIONS = [
   { name: 'Se lever à 7 h', note: 'Debout, sans snooze', icon: '⏰', attr: 'discipline', xp: 20 },
@@ -231,7 +233,7 @@ function questCard(h, k) {
   const n = done ? h.target : e?.n || 0;
   const art = QUEST_ART[h.icon];
   return `
-  <article class="quest ${done ? 'done' : ''} ${art ? 'art' : ''}" style="--c:${a.color}${art ? `;--img:url(assets/quests/${art}.webp)` : ''}">
+  <article class="quest ${done ? 'done' : ''} ${art ? 'art' : ''}" style="--c:${a.color}${art ? `;--img:url(assets/quests/${art[0]}.webp);--y:${art[1]}%` : ''}">
     ${art ? '' : `<div class="q-ico">${esc(h.icon)}</div>`}
     <button class="q-body" data-act="menu" data-id="${h.id}">
       <div class="q-top">
