@@ -169,6 +169,12 @@ h1, h2, h3, p { margin: 0; }
 .card.frame.f4 { --fr: linear-gradient(135deg, #7fd4ff, #fff, #4a8dff, #fff, #7fd4ff); border-width: 3px; box-shadow: 0 0 20px rgba(110, 180, 255, .5); }
 .card.frame.f5 { --fr: linear-gradient(120deg, #ff6a00, #ffd27a, #ff2d00, #ffb347, #ff6a00) 0 0 / 300% 300%; border-width: 3px; box-shadow: 0 0 24px rgba(255, 106, 0, .6); animation: flame 4s linear infinite; }
 @keyframes flame { to { background-position: 0 0, 300% 0; } }
+/* cadre exclusif du Tueur de boss : prioritaire sur le cadre de rang */
+.card.frame.fboss { position: relative; border: 3px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(135deg, #b3122b 0 10px, #1a0508 10px 20px, #e9dcc3 20px 23px) border-box; box-shadow: 0 0 22px rgba(200, 20, 50, .55); }
+.card.frame.fboss::before { content: "💀"; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 18px; background: var(--bg); padding: 0 8px; border: 1.5px solid #b3122b; }
+.rest { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface2); border: 2px solid var(--accent); box-shadow: 4px 4px 0 rgba(0, 0, 0, .6); white-space: nowrap; }
+.rest[hidden] { display: none; }
+.rest b { font-size: 24px; font-weight: 900; font-stretch: var(--wide); font-variant-numeric: tabular-nums; color: var(--accent); min-width: 62px; }
 .rank { display: flex; align-items: center; gap: 14px; }
 .rank .medal { font-size: 44px; }
 

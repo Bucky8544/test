@@ -41,7 +41,19 @@ const BONUS = [
   ['🤝', 'Appeler un proche', 'social'], ['🧹', 'Ranger une pièce à fond', 'discipline'], ['🥗', 'Aucun sucre ajouté aujourd\'hui', 'discipline'],
   ['🌍', 'Apprendre 10 mots d\'une langue', 'savoir'], ['✍️', 'Écrire 3 gratitudes', 'esprit'], ['🧘', '15 min d\'étirements', 'corps'],
   ['🎯', '1 h de travail sans distraction', 'discipline'], ['🥗', 'Cuisiner un repas maison', 'corps'], ['🤝', 'Faire un compliment sincère', 'social'],
+  ['🏃', '10 000 pas dans la journée', 'corps'], ['💪', '100 squats répartis dans la journée', 'corps'], ['🏃', 'Prendre les escaliers toute la journée', 'corps'],
+  ['💪', '3 min de gainage au total', 'corps'], ['💧', 'Boire 3 L d\'eau', 'corps'], ['🛏️', 'Au lit avant 22 h 30', 'corps'],
+  ['🧘', '10 min de méditation en plus', 'esprit'], ['🧘', '20 min dehors sans écouteurs', 'esprit'], ['✍️', 'Écrire une page de journal', 'esprit'],
+  ['📵', 'Une soirée sans réseaux sociaux', 'esprit'], ['✍️', 'Noter 3 choses réussies aujourd\'hui', 'esprit'], ['🧘', '5 min de respiration au réveil', 'esprit'],
+  ['🚿', 'Douche froide de 2 min', 'discipline'], ['📵', 'Pas de téléphone la première heure', 'discipline'], ['🧹', 'Vider et trier ta boîte mail', 'discipline'],
+  ['🎯', 'Finir une tâche repoussée depuis longtemps', 'discipline'], ['⏰', 'Préparer tes affaires pour demain', 'discipline'], ['💰', 'Faire le point sur tes dépenses de la semaine', 'discipline'],
+  ['📚', 'Lire 30 min d\'affilée', 'savoir'], ['💻', 'Suivre 20 min d\'un cours en ligne', 'savoir'], ['🌍', 'Regarder une vidéo dans une langue étrangère', 'savoir'],
+  ['📚', 'Écouter un podcast instructif', 'savoir'], ['✍️', 'Résumer ce que tu as appris aujourd\'hui', 'savoir'], ['🎸', 'Pratiquer 20 min une compétence créative', 'savoir'],
+  ['🤝', 'Envoyer un message à quelqu\'un perdu de vue', 'social'], ['🤝', 'Rendre un service sans qu\'on te le demande', 'social'], ['🤝', 'Proposer une sortie à un ami', 'social'],
+  ['🤝', 'Un repas sans téléphone avec quelqu\'un', 'social'], ['🤝', 'Discuter 5 min avec un inconnu ou un voisin', 'social'], ['🤝', 'Dire merci à trois personnes', 'social'],
 ];
+// Classes de personnage, selon l'attribut dominant.
+const CLASSES = { corps: ['Guerrier', '⚔️'], esprit: ['Moine', '🧘'], discipline: ['Paladin', '🛡️'], savoir: ['Sage', '📜'], social: ['Barde', '🎶'] };
 // Marchands de la boutique : un par semaine, chacun avec son thème.
 const MERCHANTS = {
   food: { name: 'Cuisinier itinérant', icon: '🍳', quote: 'Tu as bien travaillé, passe à table.' },
@@ -106,7 +118,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, ...s };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
     const custom = s.rewards.filter(r => !old.includes(r.name)).map(r => ({ cat: 'fun', ...r }));
@@ -131,6 +143,14 @@ function levelInfo(xp) {
   let level = 1, need = 100;
   while (xp >= need) { xp -= need; level++; need = Math.min(100 + (level - 1) * 25, LEVEL_COST_CAP); }
   return { level, into: xp, need };
+}
+
+function classOf(s) {
+  const top = Object.entries(s.attrs).sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < 100) return { name: 'Novice', icon: '🌱' };
+  const balanced = Math.min(...Object.keys(ATTRS).map(a => s.attrs[a] || 0)) >= top[1] * 0.7;
+  const [base, icon] = balanced ? ['Aventurier', '🧭'] : CLASSES[top[0]];
+  return { icon, name: s.level < 10 ? `Apprenti ${base}` : s.level < 25 ? base : s.level < 50 ? `Maître ${base}` : `${base} légendaire` };
 }
 
 function isPerfect(k) {
@@ -160,6 +180,7 @@ function globalStreak(from = today(), assume = false) {
   }
   return n;
 }
+const frameOf = s => (s.slayer ? 'fboss' : 'f' + s.rank);
 const titleFor = streak => TITLES.findLast(t => streak >= t[0]);
 // XP d'une quête terminée le jour k, bonus de titre inclus.
 function withTitle(base, k) {
@@ -187,7 +208,9 @@ function ensureExtras() {
     }
   }
   if (rnd() < BONUS_CHANCE) {
-    const q = BONUS[Math.floor(rnd() * BONUS.length)];
+    const recent = new Set(Object.entries(state.extras).filter(([k]) => k >= addDays(t, -21)).flatMap(([, l]) => l.map(x => x.name)));
+    const pool = BONUS.filter(q => !recent.has(q[1])); // pas deux fois la même en trois semaines
+    const q = (pool.length ? pool : BONUS)[Math.floor(rnd() * (pool.length || BONUS.length))];
     list.push({ id: 'x' + uid(), kind: 'bonus', icon: q[0], name: q[1], attr: q[2], xp: BONUS_XP });
   }
   state.extras[t] = list;
@@ -218,14 +241,17 @@ function compute() {
   }
   // Boss mensuels vaincus : récompense en XP.
   s.bossWins = 0;
-  for (const [m, b] of Object.entries(state.bosses)) {
+  const prevMonth = dkey(new Date(parse(t).getFullYear(), parse(t).getMonth() - 1, 1)).slice(0, 7);
+  for (const [m, b] of Object.entries(state.bosses).sort()) {
     const progress = bossProgress(m, b), won = progress >= b.target;
     if (won) { s.xp += b.reward; s.bossWins++; }
     if (m === t.slice(0, 7)) s.boss = { ...b, progress, won };
+    if (won && m >= prevMonth) s.slayer = b; // titre et cadre gardés jusqu'à la fin du mois suivant la victoire
   }
   s.xp = Math.max(0, s.xp);
   s.coins = Math.max(0, s.xp - state.purchases.reduce((a, p) => a + p.cost, 0));
   Object.assign(s, levelInfo(s.xp));
+  s.cls = classOf(s);
   s.gstreak = globalStreak();
   s.title = titleFor(s.gstreak);
   s.streak = Math.max(s.gstreak, ...state.habits.map(h => habitStreak(h)));
@@ -251,7 +277,8 @@ function mutate(fn) {
   render();
   if (!wasPerfect && isPerfect(ui.date)) toast(`✨ Journée parfaite ! +${PERFECT_BONUS} XP`, true);
   if (after.title && after.title !== before.title) toast(`🎖️ Titre obtenu : ${after.title[1]} (+${after.title[2]} % d'XP)`, true);
-  if (after.boss?.won && !before.boss?.won) toast(`💀 ${after.boss.name} est vaincu ! +${after.boss.reward} XP`, true);
+  if (after.boss?.won && !before.boss?.won) toast(`💀 ${after.boss.name} est vaincu ! +${after.boss.reward} XP, titre et cadre de Tueur de boss`, true);
+  if (after.cls.name !== before.cls.name) toast(`${after.cls.icon} Nouvelle classe : ${after.cls.name}`, true);
   if (after.rank > before.rank) toast(`${RANKS[after.rank][2]} Rang ${RANKS[after.rank][0]} atteint : nouveau cadre`, true);
   if (after.level > before.level) levelUp(after.level);
 }
@@ -301,6 +328,8 @@ function render() {
   $('view').innerHTML = { today: viewToday, train: viewTrain, shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s);
   $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['train', '🏋️', 'Séances'], ['shop', '🛒', 'Boutique'], ['stats', '📈', 'Progrès'], ['profile', '⚙️', 'Profil']]
     .map(([t, e, l]) => `<button data-act="tab" data-id="${t}" class="${ui.tab === t ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>`;
+  tickRest();
+  maybeRecap();
 }
 
 function viewToday(s) {
@@ -324,6 +353,7 @@ function viewToday(s) {
     <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
     <span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
     ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}
+    ${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}
   </div>
   <div class="day-head">
     <div>
@@ -423,9 +453,10 @@ function viewStats(s) {
 
   return `
   ${tabs}
-  <div class="card level-card frame f${s.rank}">
+  <div class="card level-card frame ${frameOf(s)}">
     <div class="level-badge"><div><b>${s.level}</b><span>NIVEAU</span></div></div>
     <div style="flex:1">
+      <span class="chip" style="margin-bottom:8px">${s.cls.icon} ${s.cls.name}</span>
       <div class="big">${s.xp.toLocaleString('fr-FR')}</div>
       <div class="muted small" style="margin:4px 0 10px">XP${s.penalty ? ` (dont −${s.penalty} de pénalités)` : ' gagnés'} · encore ${s.need - s.into} XP pour le niv. ${s.level + 1}</div>
       <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
@@ -435,6 +466,7 @@ function viewStats(s) {
     <div class="card"><span class="label">Quêtes terminées</span><div class="big">${s.done}</div></div>
     <div class="card"><span class="label">Journées parfaites</span><div class="big">${s.perfect}</div></div>
   </div>
+  <button class="btn block" style="margin-top:14px" data-act="recap">📋 Bilan de la semaine dernière</button>
   ${bossCard(s)}
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Série et titre</span><span class="chip">🔥 ${s.gstreak} j</span></div>
@@ -493,10 +525,12 @@ function viewProfile(s) {
   const p = state.profile, active = state.habits.filter(h => !h.archivedAt);
   return `
   <h1 class="page-title">Profil</h1>
-  <div class="card frame f${s.rank}">
-    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}${s.boss?.won ? ' · Vainqueur du mois' : ''}</span>` : ''}<span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></span></div>
+  <div class="card frame ${frameOf(s)}">
+    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}</span>` : ''}<span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></span></div>
     <div class="row"><div class="level-badge" style="width:56px;height:56px;border-radius:16px"><div><b style="font-size:24px">${s.level}</b></div></div>
-      <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP${s.title ? ` · 🎖️ ${s.title[1]}` : ''}</div></div></div>
+      <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP</div>
+        <div class="q-top" style="margin:6px 0 0"><span class="chip">${s.cls.icon} ${s.cls.name}</span>${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}${s.title ? `<span class="chip title">🎖️ ${s.title[1]}</span>` : ''}</div></div></div>
+    ${s.slayer ? `<p class="muted small" style="margin-top:10px">Titre et cadre gagnés contre ${esc(s.slayer.name)}, gardés jusqu'à la fin du mois suivant.</p>` : ''}
     <label class="field"><span class="label">Pseudo</span><input class="input" data-change="name" value="${esc(p.name)}" maxlength="24"></label>
   </div>
   <div class="card">
@@ -689,20 +723,23 @@ function ensureBoss() {
   const rnd = seeded('boss' + m + state.profile.startDate);
   const occ = h => days.filter(k => h.days.includes(parse(k).getDay())).length;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
-  const b = { type: pick(['perfect', 'quests', 'habit', 'attr']), from: t, name: pick(BOSS_NAMES) };
+  // Chaque boss vaincu rend le suivant plus exigeant (+5 points d'objectif) et mieux récompensé (+100 XP).
+  const tier = Object.entries(state.bosses).filter(([mm, x]) => bossProgress(mm, x) >= x.target).length;
+  const f = base => Math.min(0.95, base + 0.05 * tier);
+  const b = { type: pick(['perfect', 'quests', 'habit', 'attr']), from: t, name: pick(BOSS_NAMES), tier };
   if (b.type === 'habit') {
     const h = pick(active);
-    b.hid = h.id; b.target = Math.max(1, Math.round(occ(h) * 0.85)); b.label = `Terminer « ${h.name} » ${b.target} fois`;
+    b.hid = h.id; b.target = Math.max(1, Math.round(occ(h) * f(0.85))); b.label = `Terminer « ${h.name} » ${b.target} fois`;
   } else if (b.type === 'attr') {
     b.attr = pick([...new Set(active.map(h => h.attr))]);
     const pot = active.filter(h => h.attr === b.attr).reduce((a, h) => a + occ(h) * h.xp, 0);
-    b.target = Math.max(20, Math.round((pot * 0.7) / 10) * 10); b.label = `Gagner ${b.target} XP en ${ATTRS[b.attr].label}`;
+    b.target = Math.max(20, Math.round((pot * f(0.7)) / 10) * 10); b.label = `Gagner ${b.target} XP en ${ATTRS[b.attr].label}`;
   } else if (b.type === 'quests') {
-    b.target = Math.max(1, Math.round(active.reduce((a, h) => a + occ(h), 0) * 0.75)); b.label = `Terminer ${b.target} quêtes`;
+    b.target = Math.max(1, Math.round(active.reduce((a, h) => a + occ(h), 0) * f(0.75))); b.label = `Terminer ${b.target} quêtes`;
   } else {
-    b.target = Math.max(1, Math.round(days.length * 0.65)); b.label = `Réussir ${b.target} journée${b.target > 1 ? 's' : ''} parfaite${b.target > 1 ? 's' : ''}`;
+    b.target = Math.max(1, Math.round(days.length * f(0.65))); b.label = `Réussir ${b.target} journée${b.target > 1 ? 's' : ''} parfaite${b.target > 1 ? 's' : ''}`;
   }
-  b.reward = Math.max(100, Math.round((500 * days.length) / parse(end).getDate() / 50) * 50);
+  b.reward = Math.min(1000, Math.max(100, Math.round((500 * days.length) / parse(end).getDate() / 50) * 50) + 100 * tier);
   state.bosses[m] = b;
   save();
 }
@@ -728,7 +765,7 @@ function bossCard(s) {
   const left = diffDays(monthEnd(today()), today());
   return `
   <div class="card boss ${b.won ? 'won' : ''}">
-    <div class="row between"><span class="label">Boss du mois</span><span class="chip xp">${b.won ? '✓ ' : ''}+${b.reward} XP</span></div>
+    <div class="row between"><span class="label">Boss du mois · niv. ${(b.tier || 0) + 1}</span><span class="chip xp">${b.won ? '✓ ' : ''}+${b.reward} XP</span></div>
     <b class="boss-name">${b.won ? '💀' : '👹'} ${esc(b.name)}</b>
     <div class="muted small" style="margin:2px 0 8px">${esc(b.label)} · ${b.won ? 'vaincu !' : `${b.progress} / ${b.target} · ${left} j restants`}</div>
     <div class="bar hp"><i style="width:${(1 - b.progress / b.target) * 100}%"></i></div>
@@ -807,6 +844,13 @@ function rewardForm(id) {
 const fmtHM = v => `${Math.floor(v / 60)} h ${pad(Math.round(v % 60))}`;
 const fmtVal = (m, v) => (m.kind === 'hm' ? fmtHM(v) : `${(+v).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}${m.unit ? ' ' + m.unit : ''}`);
 
+// Courbe miniature d'une série de valeurs (vide s'il y a moins de deux points).
+function sparkline(vs) {
+  if (vs.length < 2) return '';
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="#ff6a00" stroke-width="2" vector-effect="non-scaling-stroke" points="${vs.map((v, i) => `${((i / (vs.length - 1)) * 100).toFixed(1)},${(27 - ((v - lo) / (hi - lo || 1)) * 24).toFixed(1)}`).join(' ')}"/></svg>`;
+}
+
 function viewMeasures() {
   return `
   <p class="muted small" style="margin-top:12px">Note une valeur de temps en temps : l'app compare avec ton point de départ.</p>
@@ -814,11 +858,7 @@ function viewMeasures() {
     const pts = (state.measures[m.id] || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1));
     const first = pts[0], last = pts[pts.length - 1], delta = last ? last.v - first.v : 0;
     const good = (m.better === 'down') === (delta < 0);
-    let spark = '';
-    if (pts.length > 1) {
-      const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
-      spark = `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="#ff6a00" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((p, i) => `${((i / (pts.length - 1)) * 100).toFixed(1)},${(27 - ((p.v - lo) / (hi - lo || 1)) * 24).toFixed(1)}`).join(' ')}"/></svg>`;
-    }
+    const spark = sparkline(pts.map(p => p.v));
     return `
     <div class="card">
       <div class="row between" style="margin-bottom:10px"><span class="label">${esc(m.icon)} ${esc(m.name)}</span><button class="chip" data-act="logMeasure" data-id="${m.id}">+ Noter</button></div>
@@ -864,12 +904,19 @@ function measureForm(id) {
 /* ---------- entraînement ---------- */
 const volume = items => items.reduce((a, it) => a + it.sets.reduce((b, x) => b + (x.done ? (+x.r || 0) * (+x.w || 0) : 0), 0), 0);
 const lastSets = name => { for (let i = state.sessions.length - 1; i >= 0; i--) { const it = state.sessions[i].items.find(x => x.name === name); if (it) return it.sets; } };
+// Meilleure performance d'une liste de séries : la charge max, ou le nombre de reps pour un exercice sans charge.
+const bestOf = sets => { const w = Math.max(0, ...sets.map(x => +x.w || 0)); return w > 0 ? { w } : { r: Math.max(0, ...sets.map(x => +x.r || 0)) }; };
+const score = b => (b.w ? 1e6 + b.w : b.r);
+const fmtBest = b => (b.w ? `${b.w.toLocaleString('fr-FR')} kg` : `${b.r} reps`);
+const history = name => state.sessions.filter(x => x.items.some(i => i.name === name)).map(x => bestOf(x.items.find(i => i.name === name).sets));
+const record = name => history(name).sort((a, b) => score(b) - score(a))[0];
 const exoNames = () => [...new Set([...state.workouts.flatMap(w => w.items.map(i => i.name)), ...state.sessions.flatMap(x => x.items.map(i => i.name)), ...EXERCISES])];
 const exoList = () => `<datalist id="exlist">${exoNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 
 function viewTrain() {
   if (state.active) return viewActive();
   const hist = state.sessions.slice(-10).reverse();
+  const done = [...new Set(state.sessions.slice().reverse().flatMap(x => x.items.map(i => i.name)))];
   return `
   <h1 class="page-title">Entraînement</h1>
   <p class="muted small" style="margin-top:6px">Une séance terminée rapporte +${WORKOUT_XP} XP en Corps, une fois par jour.</p>
@@ -886,6 +933,11 @@ function viewTrain() {
     <button class="btn primary" data-act="editWorkout">+ Créer une séance</button>
     <button class="btn" data-act="startWorkout">Séance libre (ajouter les exercices à la volée)</button>
   </div>
+  ${done.length ? `<div class="card"><span class="label">Records et progression</span>${done.map(n => {
+    const h = history(n), rec = record(n);
+    return `<div class="list-item" style="flex-wrap:wrap"><span class="t">${esc(n)}<br><span class="muted small">${h.length} séance${h.length > 1 ? 's' : ''} · dernière : ${fmtBest(h[h.length - 1])}</span></span><span class="chip title">🏆 ${fmtBest(rec)}</span>
+      ${h.length > 1 ? `<div style="flex-basis:100%">${sparkline(h.map(b => b.w || b.r))}</div>` : ''}</div>`;
+  }).join('')}</div>` : ''}
   ${hist.length ? `<div class="card"><span class="label">Séances récentes</span>${hist.map(x => `
     <div class="list-item"><span class="t">${esc(x.name)}<br><span class="muted small">${esc(parse(x.d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${x.items.reduce((a, i) => a + i.sets.length, 0)} séries · ${x.dur} min</span></span>
       <span class="chip">${Math.round(x.vol).toLocaleString('fr-FR')} kg</span><button class="muted" style="padding:6px" data-act="delSession" data-id="${x.id}" aria-label="Supprimer la séance">✕</button></div>`).join('')}</div>` : ''}`;
@@ -896,12 +948,14 @@ function viewActive() {
   return `
   <div class="row between"><h1 class="page-title">${esc(a.name)}</h1><span class="chip xp">${Math.max(0, Math.round((Date.now() - a.start) / 6e4))} min</span></div>
   <p class="muted small" style="margin-top:6px">${done} série${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} · ${Math.round(volume(a.items)).toLocaleString('fr-FR')} kg soulevés</p>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><span class="label">Repos</span>${[60, 90, 120, 180].map(n => `<button class="chip ${state.restSec === n ? 'title' : ''}" data-act="restSec" data-id="${n}">${n >= 120 ? `${n / 60} min` : `${n} s`}</button>`).join('')}</div>
+  <div id="rest" class="rest" hidden><span class="label">Repos</span><b id="rest-t">0:00</b><button class="chip" data-act="restAdd">+15 s</button><button class="chip" data-act="restStop">Passer</button></div>
   ${a.items.map((it, i) => {
     const last = lastSets(it.name);
     return `
   <div class="card">
     <div class="row between"><b class="boss-name">${esc(it.name)}</b><button class="muted" style="padding:6px" data-act="rmEx" data-id="${i}" aria-label="Retirer ${esc(it.name)}">✕</button></div>
-    ${last ? `<div class="muted small">Dernière fois : ${last.map(x => `${x.r}×${x.w} kg`).join(' · ')}</div>` : ''}
+    ${last ? `<div class="muted small">Dernière fois : ${last.map(x => (+x.w ? `${x.r}×${x.w} kg` : `${x.r} reps`)).join(' · ')} · 🏆 record ${fmtBest(record(it.name))}</div>` : ''}
     ${it.sets.map((x, j) => `
     <div class="setrow ${x.done ? 'done' : ''}">
       <span class="label">${j + 1}</span>
@@ -949,6 +1003,62 @@ function workoutForm(id) {
   </form>`);
 }
 
+// Chronomètre de repos : lancé à chaque série validée, il vibre et prévient à la fin.
+function tickRest() {
+  const el = $('rest');
+  if (!ui.rest) { if (el) el.hidden = true; return; }
+  const left = Math.ceil((ui.rest - Date.now()) / 1000);
+  if (left <= 0) {
+    ui.rest = 0;
+    if (el) el.hidden = true;
+    try { navigator.vibrate?.([200, 100, 200]); } catch (e) { /* vibration indisponible */ }
+    return toast('⏱️ Repos terminé : série suivante !', true);
+  }
+  if (el) { el.hidden = false; $('rest-t').textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`; }
+}
+setInterval(tickRest, 500);
+
+/* ---------- bilan hebdomadaire ---------- */
+const mondayOf = k => addDays(k, -((parse(k).getDay() + 6) % 7));
+function weekStats(s, mon) {
+  const w = { xp: 0, quests: 0, perfect: 0, days: 0, attrs: {} };
+  for (let i = 0; i < 7; i++) {
+    const k = addDays(mon, i), done = Object.values(state.log[k] || {}).filter(e => e.s === 'done');
+    w.xp += Math.max(0, s.perDay[k] || 0); w.quests += done.length; w.days += done.length ? 1 : 0; w.perfect += isPerfect(k) ? 1 : 0;
+    for (const e of done) w.attrs[e.attr] = (w.attrs[e.attr] || 0) + e.xp;
+  }
+  w.sessions = state.sessions.filter(x => x.d >= mon && x.d <= addDays(mon, 6)).length;
+  w.top = Object.entries(w.attrs).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return w;
+}
+function recapSheet() {
+  const s = compute(), mon = addDays(mondayOf(today()), -7), w = weekStats(s, mon), p = weekStats(s, addDays(mon, -7));
+  const fmt = k => parse(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const row = (label, a, b, suffix = '') => `<div class="stat-row"><span class="name">${label}</span>
+    <span class="chip ${a > b ? 'good' : a < b ? 'bad' : ''}" style="margin-left:auto">${a > b ? '▲' : a < b ? '▼' : '='} ${b ? `${Math.abs(Math.round(((a - b) / b) * 100))} %` : a ? 'nouveau' : '—'}</span>
+    <span class="n" style="margin-left:0;min-width:64px;text-align:right">${a.toLocaleString('fr-FR')}${suffix}</span></div>`;
+  openSheet(`
+    <h2>📋 Bilan de la semaine</h2>
+    <p class="muted small" style="margin-top:4px">Du ${fmt(mon)} au ${fmt(addDays(mon, 6))}, comparé à la semaine d'avant.</p>
+    <div style="margin-top:12px">
+      ${row('Quêtes terminées', w.quests, p.quests)}${row('XP gagné', w.xp, p.xp)}${row('Journées parfaites', w.perfect, p.perfect)}
+      ${row('Jours actifs', w.days, p.days, ' / 7')}${row('Séances', w.sessions, p.sessions)}
+    </div>
+    <div class="q-top" style="margin-top:14px">
+      <span class="chip">🔥 Meilleure série en cours : ${s.streak} j</span>
+      ${w.top ? `<span class="chip attr" style="--c:${ATTRS[w.top].color}">${ATTRS[w.top].icon} Attribut le plus travaillé : ${ATTRS[w.top].label}</span>` : ''}
+    </div>
+    <p style="margin-top:14px;font-weight:700">${!w.quests ? 'Semaine blanche. On repart de zéro cette semaine.' : w.xp >= p.xp ? 'Semaine en progrès. Continue comme ça.' : 'Semaine en retrait. Reprends la main cette semaine.'}</p>
+    <div class="actions"><button class="btn primary" data-act="close">C'est parti</button></div>`);
+}
+// Affiché une fois, à la première ouverture de chaque nouvelle semaine.
+function maybeRecap() {
+  const wk = mondayOf(today());
+  if (state.recapSeen === wk || !$('sheet').hidden) return;
+  state.recapSeen = wk; save();
+  if (state.profile.startDate < wk) recapSheet();
+}
+
 const setRef = id => { const [i, j, f] = id.split('.'); return [state.active.items[+i], +j, f]; };
 const newSet = (it, prev) => ({ r: prev?.r ?? it.reps ?? 10, w: prev?.w ?? it.kg ?? 0, done: false });
 
@@ -992,16 +1102,21 @@ Object.assign(actions, {
     }) };
     save(); render(); scrollTo(0, 0);
   },
-  setDone: id => { const [it, j] = setRef(id); it.sets[j].done = !it.sets[j].done; save(); render(); },
+  setDone: id => { const [it, j] = setRef(id); it.sets[j].done = !it.sets[j].done; ui.rest = it.sets[j].done ? Date.now() + state.restSec * 1000 : 0; save(); render(); },
+  restSec: n => { state.restSec = +n; save(); render(); },
+  restAdd: () => { ui.rest += 15000; tickRest(); },
+  restStop: () => { ui.rest = 0; tickRest(); },
+  recap: recapSheet,
   addSet: i => { const it = state.active.items[i]; it.sets.push(newSet({}, it.sets[it.sets.length - 1])); save(); render(); },
   rmSet: i => { state.active.items[i].sets.pop(); save(); render(); },
   rmEx: i => { state.active.items.splice(i, 1); save(); render(); },
-  abortWorkout: () => { if (!confirm('Abandonner cette séance ? Elle ne sera pas enregistrée.')) return; state.active = null; save(); render(); },
+  abortWorkout: () => { if (!confirm('Abandonner cette séance ? Elle ne sera pas enregistrée.')) return; state.active = null; ui.rest = 0; save(); render(); },
   finishWorkout: () => {
     const a = state.active, items = a.items.map(it => ({ name: it.name, sets: it.sets.filter(x => x.done).map(x => ({ r: +x.r || 0, w: +x.w || 0, done: true })) })).filter(it => it.sets.length);
     if (!items.length) return toast('Valide au moins une série avant de terminer');
     const t = today();
-    ui.date = t;
+    ui.date = t; ui.rest = 0;
+    for (const it of items) { const old = record(it.name), now = bestOf(it.sets); if (old && score(now) > score(old)) toast(`🏆 Record battu : ${it.name}, ${fmtBest(now)}`, true); }
     mutate(() => {
       state.sessions.push({ id: uid(), name: a.name, d: t, dur: Math.max(1, Math.round((Date.now() - a.start) / 6e4)), items, vol: volume(items) });
       state.active = null;

@@ -6,10 +6,12 @@ Tracker d'habitudes gamifié : tes habitudes sont des quêtes, chaque quête ter
 - **Rattrapage et quêtes bonus** : chaque quête ratée fait tomber une quête de rattrapage le lendemain (−20 XP si elle n'est pas faite) ; environ un jour sur trois, une quête bonus facultative rapporte 30 XP.
 - **Titres de série** : à partir de 15 jours de série, un titre donne un bonus d'XP (+10 % à +25 %), perdu si la série casse.
 - **Progression** : niveaux illimités, radar des attributs, XP par jour, rang de saison mensuel avec cadre de joueur, carte du programme sur 365 jours.
-- **Boss mensuel** : un grand défi tiré de tes quêtes chaque mois, avec une grosse récompense en XP.
+- **Boss mensuel** : un grand défi tiré de tes quêtes chaque mois, plus dur après chaque victoire, avec XP, titre et cadre exclusif à la clé.
+- **Classe de personnage** : Guerrier, Moine, Paladin, Sage, Barde ou Aventurier selon tes attributs dominants.
+- **Bilan hebdomadaire** : chaque lundi, le résumé de la semaine comparé à la précédente.
 - **Boutique** : 1 XP gagné = 1 pièce. Un marchand à thème différent passe chaque semaine ; les récompenses achetées vont dans un sac et disparaissent une fois utilisées.
 - **Avant / après** : mesures notées au fil du temps (poids, heure de réveil, temps d'écran…) comparées au point de départ.
-- **Entraînement** : séances modèles avec tes exercices, saisie des séries et charges, historique et volume soulevé.
+- **Entraînement** : séances modèles avec tes exercices, saisie des séries et charges, chronomètre de repos, records personnels et courbes de progression.
 - **Succès** : 18 badges à débloquer. Bonus de +25 XP pour chaque journée parfaite.
 - **Hors-ligne et privé** : PWA installable, données stockées uniquement sur l'appareil (export / import JSON dans Profil).
 
