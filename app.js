@@ -84,14 +84,18 @@ const diffDays = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
 
 /* ---------- état ---------- */
 let state = load();
-let ui = { tab: 'today', filter: 'todo', date: today() };
+let ui = { tab: state.active ? 'train' : 'today', filter: 'todo', sub: 'stats', date: today() }; // on rouvre sur la séance en cours
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.habits) && s.log) { s.extras ||= {}; return s; }
+    if (s && Array.isArray(s.habits) && s.log) return normalize(s);
   } catch (e) { /* stockage indisponible ou corrompu */ }
-  return { v: 1, profile: null, habits: [], log: {}, unlocked: {}, extras: {} };
+  return normalize({ v: 1, profile: null, habits: [], log: {} });
+}
+// Complète un état ancien ou importé avec les collections ajoutées depuis.
+function normalize(s) {
+  return { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, ...s };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -194,7 +198,15 @@ function compute() {
     const pen = list.reduce((a, x) => a + (x.kind === 'catchup' && entry(k, x.id)?.s !== 'done' ? x.pen : 0), 0);
     if (pen) { s.penalty += pen; s.perDay[k] = (s.perDay[k] || 0) - pen; s.xp -= pen; }
   }
+  // Boss mensuels vaincus : récompense en XP.
+  s.bossWins = 0;
+  for (const [m, b] of Object.entries(state.bosses)) {
+    const progress = bossProgress(m, b), won = progress >= b.target;
+    if (won) { s.xp += b.reward; s.bossWins++; }
+    if (m === t.slice(0, 7)) s.boss = { ...b, progress, won };
+  }
   s.xp = Math.max(0, s.xp);
+  s.coins = Math.max(0, s.xp - state.purchases.reduce((a, p) => a + p.cost, 0));
   Object.assign(s, levelInfo(s.xp));
   s.gstreak = globalStreak();
   s.title = titleFor(s.gstreak);
@@ -221,6 +233,7 @@ function mutate(fn) {
   render();
   if (!wasPerfect && isPerfect(ui.date)) toast(`✨ Journée parfaite ! +${PERFECT_BONUS} XP`, true);
   if (after.title && after.title !== before.title) toast(`🎖️ Titre obtenu : ${after.title[1]} (+${after.title[2]} % d'XP)`, true);
+  if (after.boss?.won && !before.boss?.won) toast(`💀 ${after.boss.name} est vaincu ! +${after.boss.reward} XP`, true);
   if (after.rank > before.rank) toast(`${RANKS[after.rank][2]} Rang ${RANKS[after.rank][0]} atteint : nouveau cadre`, true);
   if (after.level > before.level) levelUp(after.level);
 }
@@ -265,9 +278,10 @@ const $ = id => document.getElementById(id);
 function render() {
   if (!state.profile) { $('view').innerHTML = ''; $('nav').innerHTML = ''; return onboarding(); }
   ensureExtras();
+  ensureBoss();
   const s = compute();
-  $('view').innerHTML = { today: viewToday, stats: viewStats, ach: viewAch, profile: viewProfile }[ui.tab](s);
-  $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['stats', '📈', 'Progression'], ['ach', '🏆', 'Succès'], ['profile', '⚙️', 'Profil']]
+  $('view').innerHTML = { today: viewToday, train: viewTrain, shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s);
+  $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['train', '🏋️', 'Séances'], ['shop', '🛒', 'Boutique'], ['stats', '📈', 'Progrès'], ['profile', '⚙️', 'Profil']]
     .map(([t, e, l]) => `<button data-act="tab" data-id="${t}" class="${ui.tab === t ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>`;
 }
 
@@ -290,6 +304,7 @@ function viewToday(s) {
     <span class="chip lvl">NIV. ${s.level}</span>
     <span class="chip">🔥 ${s.gstreak}</span>
     <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
+    <span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
     ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}
   </div>
   <div class="day-head">
@@ -306,6 +321,7 @@ function viewToday(s) {
     <div class="row between"><span>Niveau ${s.level}</span><span>${s.into} / ${s.need} XP</span></div>
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
+  ${isToday ? bossCard(s) : ''}
   <div class="tabs">
     ${[['todo', 'À faire'], ['done', 'Terminé'], ['skip', 'Ignoré']].map(([f, l]) => `<button class="tab ${ui.filter === f ? 'on' : ''}" data-act="filter" data-id="${f}">${l}<b>${counts[f]}</b></button>`).join('')}
     <button class="icon-btn" data-act="new" aria-label="Nouvelle quête">+</button>
@@ -361,6 +377,10 @@ function questCard(h, k) {
 }
 
 function viewStats(s) {
+  const tabs = `<h1 class="page-title">Progression</h1>
+  <div class="tabs" style="margin-top:12px">${[['stats', 'Stats'], ['measures', 'Avant / après'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
+  if (ui.sub === 'measures') return tabs + viewMeasures();
+  if (ui.sub === 'ach') return tabs + viewAch();
   const p = state.profile, t = today();
   // XP sur 14 jours
   const days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -384,7 +404,7 @@ function viewStats(s) {
   const doneDays = Math.min(Math.max(s.dayNum, 1), PROGRAM_DAYS);
 
   return `
-  <h1 class="page-title">Progression</h1>
+  ${tabs}
   <div class="card level-card frame f${s.rank}">
     <div class="level-badge"><div><b>${s.level}</b><span>NIVEAU</span></div></div>
     <div style="flex:1">
@@ -397,6 +417,7 @@ function viewStats(s) {
     <div class="card"><span class="label">Quêtes terminées</span><div class="big">${s.done}</div></div>
     <div class="card"><span class="label">Journées parfaites</span><div class="big">${s.perfect}</div></div>
   </div>
+  ${bossCard(s)}
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Série et titre</span><span class="chip">🔥 ${s.gstreak} j</span></div>
     <b style="display:block;font-size:20px;font-weight:900">${s.title ? `🎖️ ${s.title[1]}` : 'Aucun titre'}</b>
@@ -445,8 +466,7 @@ function radar(attrs) {
 function viewAch() {
   const n = ACHIEVEMENTS.filter(a => state.unlocked[a[0]]).length;
   return `
-  <h1 class="page-title">Succès</h1>
-  <p class="muted" style="margin-top:6px">Tu as débloqué <b style="color:var(--text)">${n} / ${ACHIEVEMENTS.length}</b> succès</p>
+  <p class="muted" style="margin-top:14px">Tu as débloqué <b style="color:var(--text)">${n} / ${ACHIEVEMENTS.length}</b> succès</p>
   <div class="bar" style="margin-top:12px"><i style="width:${(n / ACHIEVEMENTS.length) * 100}%"></i></div>
   <div class="ach-grid">${ACHIEVEMENTS.map(([id, e, name, desc]) => `<div class="ach ${state.unlocked[id] ? '' : 'locked'}"><span class="e">${e}</span><b>${name}</b><span class="d">${desc}</span></div>`).join('')}</div>`;
 }
@@ -456,7 +476,7 @@ function viewProfile(s) {
   return `
   <h1 class="page-title">Profil</h1>
   <div class="card frame f${s.rank}">
-    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></div>
+    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}${s.boss?.won ? ' · Vainqueur du mois' : ''}</span>` : ''}<span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></span></div>
     <div class="row"><div class="level-badge" style="width:56px;height:56px;border-radius:16px"><div><b style="font-size:24px">${s.level}</b></div></div>
       <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP${s.title ? ` · 🎖️ ${s.title[1]}` : ''}</div></div></div>
     <label class="field"><span class="label">Pseudo</span><input class="input" data-change="name" value="${esc(p.name)}" maxlength="24"></label>
@@ -578,7 +598,7 @@ const actions = {
   reset: () => {
     if (!confirm('Effacer définitivement toutes tes données ?')) return;
     try { localStorage.removeItem(KEY); } catch (e) { /* rien à effacer */ }
-    state = load(); ui = { tab: 'today', filter: 'todo', date: today() }; render();
+    state = load(); ui = { tab: 'today', filter: 'todo', sub: 'stats', date: today() }; render();
   },
 };
 
@@ -586,7 +606,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'overlay' || e.target.closest('#overlay')) { $('overlay').hidden = true; return; }
   if (e.target.id === 'sheet' && state.profile) return closeSheet();
   const el = e.target.closest('[data-act]');
-  if (el) actions[el.dataset.act]?.(el.dataset.id);
+  if (el) actions[el.dataset.act]?.(el.dataset.id, el);
 });
 
 document.addEventListener('submit', e => {
@@ -621,9 +641,359 @@ document.addEventListener('change', e => {
       const s = JSON.parse(txt);
       if (!s || !s.profile || !Array.isArray(s.habits) || typeof s.log !== 'object') throw new Error('format');
       if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-      state = { unlocked: {}, extras: {}, ...s }; ui.date = today(); save(); render(); toast('Sauvegarde importée');
+      state = normalize(s); ui.date = today(); save(); render(); toast('Sauvegarde importée');
     }).catch(() => toast('⚠️ Fichier de sauvegarde invalide'));
   }
+});
+
+/* ================= boutique, boss mensuel, mesures, entraînement ================= */
+const WORKOUT_XP = 30;
+const REWARD_EMOJIS = ['🎬', '🍔', '🎮', '🛍️', '🍫', '☕', '🍺', '🛌', '🎟️', '✈️', '📱', '🎁'];
+const REWARD_SUGG = [['🎬', 'Un épisode de série', 60], ['🍔', 'Repas plaisir', 200], ['🎮', '1 h de jeu vidéo', 100], ['🛍️', 'Achat plaisir', 1000]];
+const METRIC_PRESETS = [
+  { icon: '⚖️', name: 'Poids', unit: 'kg', kind: 'num', better: 'down' },
+  { icon: '⏰', name: 'Heure de réveil', unit: '', kind: 'hm', better: 'down' },
+  { icon: '📱', name: 'Temps d\'écran', unit: '', kind: 'hm', better: 'down' },
+  { icon: '💧', name: 'Eau par jour', unit: 'L', kind: 'num', better: 'up' },
+];
+const EXERCISES = ['Développé couché', 'Développé militaire', 'Développé incliné', 'Pompes', 'Dips', 'Tractions', 'Rowing barre', 'Tirage vertical',
+  'Squat', 'Fentes', 'Presse à cuisses', 'Soulevé de terre', 'Hip thrust', 'Curl biceps', 'Extension triceps', 'Élévations latérales', 'Gainage', 'Crunch'];
+const BOSS_NAMES = ['Le Titan de la Flemme', 'L\'Hydre de la Procrastination', 'Le Spectre du Snooze', 'Le Colosse du Canapé', 'Le Dragon des Excuses', 'L\'Ogre du « Demain »'];
+
+/* ---------- boss mensuel ---------- */
+const monthEnd = k => { const d = parse(k); return dkey(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+
+// Tiré à la première ouverture du mois, à partir des quêtes actives : l'objectif reste ensuite fixe.
+function ensureBoss() {
+  const t = today(), m = t.slice(0, 7), active = state.habits.filter(h => !h.archivedAt);
+  if (!state.profile || state.bosses[m] || !active.length) return;
+  const end = monthEnd(t), days = [];
+  for (let k = t; k <= end; k = addDays(k, 1)) days.push(k);
+  const rnd = seeded('boss' + m + state.profile.startDate);
+  const occ = h => days.filter(k => h.days.includes(parse(k).getDay())).length;
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const b = { type: pick(['perfect', 'quests', 'habit', 'attr']), from: t, name: pick(BOSS_NAMES) };
+  if (b.type === 'habit') {
+    const h = pick(active);
+    b.hid = h.id; b.target = Math.max(1, Math.round(occ(h) * 0.85)); b.label = `Terminer « ${h.name} » ${b.target} fois`;
+  } else if (b.type === 'attr') {
+    b.attr = pick([...new Set(active.map(h => h.attr))]);
+    const pot = active.filter(h => h.attr === b.attr).reduce((a, h) => a + occ(h) * h.xp, 0);
+    b.target = Math.max(20, Math.round((pot * 0.7) / 10) * 10); b.label = `Gagner ${b.target} XP en ${ATTRS[b.attr].label}`;
+  } else if (b.type === 'quests') {
+    b.target = Math.max(1, Math.round(active.reduce((a, h) => a + occ(h), 0) * 0.75)); b.label = `Terminer ${b.target} quêtes`;
+  } else {
+    b.target = Math.max(1, Math.round(days.length * 0.65)); b.label = `Réussir ${b.target} journée${b.target > 1 ? 's' : ''} parfaite${b.target > 1 ? 's' : ''}`;
+  }
+  b.reward = Math.max(100, Math.round((500 * days.length) / parse(end).getDate() / 50) * 50);
+  state.bosses[m] = b;
+  save();
+}
+
+function bossProgress(m, b) {
+  let n = 0;
+  for (const [k, day] of Object.entries(state.log)) {
+    if (k < b.from || !k.startsWith(m)) continue;
+    if (b.type === 'perfect') { if (isPerfect(k)) n++; continue; }
+    for (const [id, e] of Object.entries(day)) {
+      if (e.s !== 'done') continue;
+      if (b.type === 'quests') n += habit(id) ? 1 : 0;
+      else if (b.type === 'habit') n += id === b.hid ? 1 : 0;
+      else n += e.attr === b.attr ? e.xp : 0;
+    }
+  }
+  return Math.min(n, b.target);
+}
+
+function bossCard(s) {
+  const b = s.boss;
+  if (!b) return '';
+  const left = diffDays(monthEnd(today()), today());
+  return `
+  <div class="card boss ${b.won ? 'won' : ''}">
+    <div class="row between"><span class="label">Boss du mois</span><span class="chip xp">${b.won ? '✓ ' : ''}+${b.reward} XP</span></div>
+    <b class="boss-name">${b.won ? '💀' : '👹'} ${esc(b.name)}</b>
+    <div class="muted small" style="margin:2px 0 8px">${esc(b.label)} · ${b.won ? 'vaincu !' : `${b.progress} / ${b.target} · ${left} j restants`}</div>
+    <div class="bar hp"><i style="width:${(1 - b.progress / b.target) * 100}%"></i></div>
+  </div>`;
+}
+
+/* ---------- boutique ---------- */
+function viewShop(s) {
+  const last = state.purchases.slice(-8).reverse();
+  const sugg = REWARD_SUGG.map((r, i) => [r, i]).filter(([r]) => !state.rewards.some(x => x.name === r[1]));
+  return `
+  <h1 class="page-title">Boutique</h1>
+  <div class="card row between">
+    <div><span class="label">Tes pièces</span><div class="big" style="margin-top:6px">🪙 ${s.coins.toLocaleString('fr-FR')}</div></div>
+    <div class="muted small" style="max-width:150px;text-align:right">1 XP gagné = 1 pièce. Les dépenser ne fait pas baisser ton niveau.</div>
+  </div>
+  <div class="card">
+    <div class="row between" style="margin-bottom:8px"><span class="label">Récompenses</span><button class="chip" data-act="newReward">+ Ajouter</button></div>
+    ${state.rewards.length ? state.rewards.map(r => `
+    <div class="list-item">
+      <button class="row" style="flex:1;min-width:0;text-align:left" data-act="editReward" data-id="${r.id}"><span style="font-size:24px">${esc(r.icon)}</span><span class="t">${esc(r.name)}<br><span class="muted small">🪙 ${r.cost.toLocaleString('fr-FR')}</span></span></button>
+      <button class="btn ${s.coins >= r.cost ? 'primary' : ''}" style="padding:9px 12px" data-act="buy" data-id="${r.id}" ${s.coins >= r.cost ? '' : 'disabled'}>${s.coins >= r.cost ? 'Acheter' : `−${(r.cost - s.coins).toLocaleString('fr-FR')}`}</button>
+    </div>`).join('') : '<p class="muted small">Crée tes propres récompenses, ou pars des idées ci-dessous.</p>'}
+    ${sugg.length ? `<div class="choices" style="margin-top:12px">${sugg.map(([r, i]) => `<button class="chip" style="font-size:12px;padding:8px 10px" data-act="addSugg" data-id="${i}">+ ${r[0]} ${r[1]} · ${r[2]}</button>`).join('')}</div>` : ''}
+  </div>
+  ${last.length ? `<div class="card"><span class="label">Derniers achats</span>${last.map(p => `<div class="list-item"><span class="t">${esc(p.name)}<br><span class="muted small">${esc(parse(p.d).toLocaleDateString('fr-FR'))}</span></span><span class="muted">−${p.cost} 🪙</span></div>`).join('')}</div>` : ''}`;
+}
+
+function rewardForm(id) {
+  const r = id ? state.rewards.find(x => x.id === id) : { name: '', icon: '🎁', cost: 100 };
+  const emojis = REWARD_EMOJIS.includes(r.icon) ? REWARD_EMOJIS : [r.icon, ...REWARD_EMOJIS];
+  openSheet(`
+  <form data-form="reward" data-id="${id || ''}">
+    <h2>${id ? 'Modifier la récompense' : 'Nouvelle récompense'}</h2>
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(r.name)}" placeholder="Un épisode de série" autocomplete="off"></label>
+    <div class="field"><span class="label">Icône</span><div class="choices emoji">${emojis.map(e => choice('icon', e, e, e === r.icon)).join('')}</div></div>
+    <label class="field"><span class="label">Prix en pièces</span><input class="input" name="cost" type="number" min="1" max="100000" required value="${r.cost}"></label>
+    <div class="actions">
+      ${id ? `<button type="button" class="btn danger" data-act="delReward" data-id="${id}">Supprimer</button>` : '<button type="button" class="btn" data-act="close">Annuler</button>'}
+      <button class="btn primary">Enregistrer</button>
+    </div>
+  </form>`);
+}
+
+/* ---------- mesures avant / après ---------- */
+const fmtHM = v => `${Math.floor(v / 60)} h ${pad(Math.round(v % 60))}`;
+const fmtVal = (m, v) => (m.kind === 'hm' ? fmtHM(v) : `${(+v).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}${m.unit ? ' ' + m.unit : ''}`);
+
+function viewMeasures() {
+  return `
+  <p class="muted small" style="margin-top:12px">Note une valeur de temps en temps : l'app compare avec ton point de départ.</p>
+  ${state.metrics.map(m => {
+    const pts = (state.measures[m.id] || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1));
+    const first = pts[0], last = pts[pts.length - 1], delta = last ? last.v - first.v : 0;
+    const good = (m.better === 'down') === (delta < 0);
+    let spark = '';
+    if (pts.length > 1) {
+      const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
+      spark = `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="#ff6a00" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((p, i) => `${((i / (pts.length - 1)) * 100).toFixed(1)},${(27 - ((p.v - lo) / (hi - lo || 1)) * 24).toFixed(1)}`).join(' ')}"/></svg>`;
+    }
+    return `
+    <div class="card">
+      <div class="row between" style="margin-bottom:10px"><span class="label">${esc(m.icon)} ${esc(m.name)}</span><button class="chip" data-act="logMeasure" data-id="${m.id}">+ Noter</button></div>
+      ${last ? `<div class="row between" style="align-items:flex-end">
+        <div><div class="muted small">Départ, ${esc(parse(first.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} : ${fmtVal(m, first.v)}</div><div class="big" style="margin-top:4px">${fmtVal(m, last.v)}</div></div>
+        ${delta ? `<span class="chip ${good ? 'good' : 'bad'}">${delta > 0 ? '+' : '−'}${fmtVal(m, Math.abs(delta))}</span>` : `<span class="chip">${pts.length > 1 ? 'Stable' : 'Point de départ'}</span>`}
+      </div>${spark}` : '<p class="muted small">Aucune valeur. Commence par noter ton point de départ.</p>'}
+    </div>`;
+  }).join('')}
+  <div class="card">
+    <span class="label">Ajouter une mesure</span>
+    <div class="choices">
+      ${METRIC_PRESETS.filter(p => !state.metrics.some(m => m.name === p.name)).map(p => `<button class="chip" style="font-size:12px;padding:8px 10px" data-act="addPreset" data-id="${esc(p.name)}">${p.icon} ${p.name}</button>`).join('')}
+      <button class="chip" style="font-size:12px;padding:8px 10px" data-act="newMetric">+ Personnalisée</button>
+    </div>
+  </div>`;
+}
+
+function metricForm() {
+  openSheet(`
+  <form data-form="metric">
+    <h2>Nouvelle mesure</h2>
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="30" placeholder="Tour de taille" autocomplete="off"></label>
+    <div class="field"><span class="label">Type de valeur</span><div class="choices">${choice('kind', 'num', 'Nombre', true)}${choice('kind', 'hm', 'Heure ou durée (h:min)', false)}</div></div>
+    <label class="field"><span class="label">Unité (pour un nombre)</span><input class="input" name="unit" maxlength="8" placeholder="cm"></label>
+    <div class="field"><span class="label">Objectif</span><div class="choices">${choice('better', 'down', '↓ Diminuer', true)}${choice('better', 'up', '↑ Augmenter', false)}</div></div>
+    <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">Ajouter</button></div>
+  </form>`);
+}
+
+function measureForm(id) {
+  const m = state.metrics.find(x => x.id === id), cur = (state.measures[id] || []).find(p => p.d === today());
+  const val = !cur ? '' : m.kind === 'hm' ? `${pad(Math.floor(cur.v / 60))}:${pad(cur.v % 60)}` : cur.v;
+  openSheet(`
+  <form data-form="measure" data-id="${id}">
+    <h2>${esc(m.icon)} ${esc(m.name)}</h2>
+    <label class="field"><span class="label">Valeur du jour${m.unit ? ` (${esc(m.unit)})` : ''}</span>
+      <input class="input" name="v" required value="${val}" ${m.kind === 'hm' ? 'type="time"' : 'type="number" step="any" inputmode="decimal"'}></label>
+    <div class="actions"><button type="button" class="btn danger" data-act="delMetric" data-id="${id}">Supprimer la mesure</button><button class="btn primary">Enregistrer</button></div>
+  </form>`);
+}
+
+/* ---------- entraînement ---------- */
+const volume = items => items.reduce((a, it) => a + it.sets.reduce((b, x) => b + (x.done ? (+x.r || 0) * (+x.w || 0) : 0), 0), 0);
+const lastSets = name => { for (let i = state.sessions.length - 1; i >= 0; i--) { const it = state.sessions[i].items.find(x => x.name === name); if (it) return it.sets; } };
+const exoNames = () => [...new Set([...state.workouts.flatMap(w => w.items.map(i => i.name)), ...state.sessions.flatMap(x => x.items.map(i => i.name)), ...EXERCISES])];
+const exoList = () => `<datalist id="exlist">${exoNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+
+function viewTrain() {
+  if (state.active) return viewActive();
+  const hist = state.sessions.slice(-10).reverse();
+  return `
+  <h1 class="page-title">Entraînement</h1>
+  <p class="muted small" style="margin-top:6px">Une séance terminée rapporte +${WORKOUT_XP} XP en Corps, une fois par jour.</p>
+  ${state.workouts.map(w => `
+  <div class="card">
+    <div class="row between">
+      <button style="flex:1;min-width:0;text-align:left" data-act="editWorkout" data-id="${w.id}"><b class="boss-name">${esc(w.name)}</b>
+        <span class="muted small">${w.items.length} exercice${w.items.length > 1 ? 's' : ''} · ${w.items.reduce((a, i) => a + i.sets, 0)} séries · toucher pour modifier</span></button>
+      <button class="btn primary" style="padding:10px 12px" data-act="startWorkout" data-id="${w.id}">Démarrer</button>
+    </div>
+    <div class="q-top" style="margin:10px 0 0">${w.items.map(i => `<span class="chip">${esc(i.name)} · ${i.sets}×${i.reps}${i.kg ? ` @ ${i.kg} kg` : ''}</span>`).join('')}</div>
+  </div>`).join('')}
+  <div class="btn-col" style="margin-top:14px">
+    <button class="btn primary" data-act="editWorkout">+ Créer une séance</button>
+    <button class="btn" data-act="startWorkout">Séance libre (ajouter les exercices à la volée)</button>
+  </div>
+  ${hist.length ? `<div class="card"><span class="label">Séances récentes</span>${hist.map(x => `
+    <div class="list-item"><span class="t">${esc(x.name)}<br><span class="muted small">${esc(parse(x.d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${x.items.reduce((a, i) => a + i.sets.length, 0)} séries · ${x.dur} min</span></span>
+      <span class="chip">${Math.round(x.vol).toLocaleString('fr-FR')} kg</span><button class="muted" style="padding:6px" data-act="delSession" data-id="${x.id}" aria-label="Supprimer la séance">✕</button></div>`).join('')}</div>` : ''}`;
+}
+
+function viewActive() {
+  const a = state.active, done = a.items.reduce((n, it) => n + it.sets.filter(x => x.done).length, 0);
+  return `
+  <div class="row between"><h1 class="page-title">${esc(a.name)}</h1><span class="chip xp">${Math.max(0, Math.round((Date.now() - a.start) / 6e4))} min</span></div>
+  <p class="muted small" style="margin-top:6px">${done} série${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} · ${Math.round(volume(a.items)).toLocaleString('fr-FR')} kg soulevés</p>
+  ${a.items.map((it, i) => {
+    const last = lastSets(it.name);
+    return `
+  <div class="card">
+    <div class="row between"><b class="boss-name">${esc(it.name)}</b><button class="muted" style="padding:6px" data-act="rmEx" data-id="${i}" aria-label="Retirer ${esc(it.name)}">✕</button></div>
+    ${last ? `<div class="muted small">Dernière fois : ${last.map(x => `${x.r}×${x.w} kg`).join(' · ')}</div>` : ''}
+    ${it.sets.map((x, j) => `
+    <div class="setrow ${x.done ? 'done' : ''}">
+      <span class="label">${j + 1}</span>
+      <input class="input" id="s${i}-${j}-r" type="number" inputmode="numeric" min="0" value="${x.r}" data-set="${i}.${j}.r" aria-label="Répétitions"><span class="muted small">reps</span>
+      <input class="input" id="s${i}-${j}-w" type="number" inputmode="decimal" step="any" min="0" value="${x.w}" data-set="${i}.${j}.w" aria-label="Charge en kg"><span class="muted small">kg</span>
+      <button class="check ${x.done ? 'on' : ''}" data-act="setDone" data-id="${i}.${j}" aria-label="Valider la série ${j + 1}">✓</button>
+    </div>`).join('')}
+    <div class="row" style="margin-top:10px"><button class="chip" data-act="addSet" data-id="${i}">+ Série</button>${it.sets.length > 1 ? `<button class="chip" data-act="rmSet" data-id="${i}">− Série</button>` : ''}</div>
+  </div>`;
+  }).join('')}
+  <form class="card" data-form="addEx">
+    <span class="label">Ajouter un exercice</span>
+    <div class="row"><input class="input" id="newex" name="ex" list="exlist" required maxlength="40" placeholder="Nom de l'exercice" autocomplete="off"><button class="btn" style="padding:12px">Ajouter</button></div>
+    ${exoList()}
+  </form>
+  <div class="btn-col" style="margin-top:14px">
+    <button class="btn primary" data-act="finishWorkout">Terminer la séance</button>
+    <button class="btn danger" data-act="abortWorkout">Abandonner</button>
+  </div>`;
+}
+
+const exRow = (it = { name: '', sets: 3, reps: 10, kg: '' }) => `
+  <div class="exrow">
+    <input class="input" name="ex" list="exlist" required maxlength="40" value="${esc(it.name)}" placeholder="Exercice" autocomplete="off" aria-label="Exercice">
+    <input class="input" name="sets" type="number" inputmode="numeric" min="1" max="20" required value="${it.sets}" aria-label="Séries">
+    <input class="input" name="reps" type="number" inputmode="numeric" min="1" max="999" required value="${it.reps}" aria-label="Répétitions">
+    <input class="input" name="kg" type="number" inputmode="decimal" step="any" min="0" value="${it.kg ?? ''}" placeholder="0" aria-label="Charge en kg">
+    <button type="button" class="muted" data-act="rmRow" aria-label="Retirer l'exercice">✕</button>
+  </div>`;
+
+function workoutForm(id) {
+  const w = id ? state.workouts.find(x => x.id === id) : { name: '', items: [undefined] };
+  openSheet(`
+  <form data-form="workout" data-id="${id || ''}">
+    <h2>${id ? 'Modifier la séance' : 'Nouvelle séance'}</h2>
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="30" value="${esc(w.name)}" placeholder="Séance Push" autocomplete="off"></label>
+    <div class="field"><div class="exrow head"><span class="label">Exercice</span><span class="label">Séries</span><span class="label">Reps</span><span class="label">Kg</span><span></span></div>
+      <div id="exrows">${w.items.map(exRow).join('')}</div>
+      ${exoList()}
+      <button type="button" class="chip" style="margin-top:10px" data-act="addRow">+ Exercice</button></div>
+    <div class="actions">
+      ${id ? `<button type="button" class="btn danger" data-act="delWorkout" data-id="${id}">Supprimer</button>` : '<button type="button" class="btn" data-act="close">Annuler</button>'}
+      <button class="btn primary">Enregistrer</button>
+    </div>
+  </form>`);
+}
+
+const setRef = id => { const [i, j, f] = id.split('.'); return [state.active.items[+i], +j, f]; };
+const newSet = (it, prev) => ({ r: prev?.r ?? it.reps ?? 10, w: prev?.w ?? it.kg ?? 0, done: false });
+
+Object.assign(actions, {
+  sub: id => { ui.sub = id; render(); },
+  // boutique
+  newReward: () => rewardForm(), editReward: rewardForm,
+  addSugg: i => { const [icon, name, cost] = REWARD_SUGG[i]; state.rewards.push({ id: uid(), icon, name, cost }); save(); render(); },
+  delReward: id => { state.rewards = state.rewards.filter(r => r.id !== id); closeSheet(); save(); render(); },
+  buy: id => {
+    const r = state.rewards.find(x => x.id === id);
+    if (compute().coins < r.cost || !confirm(`Acheter « ${r.name} » pour ${r.cost} pièces ?`)) return;
+    state.purchases.push({ id: uid(), name: r.name, cost: r.cost, d: today() });
+    save(); render(); toast(`${r.icon} ${r.name} : profite bien !`, true);
+  },
+  // mesures
+  newMetric: metricForm, logMeasure: measureForm,
+  addPreset: name => { state.metrics.push({ id: uid(), ...METRIC_PRESETS.find(p => p.name === name) }); save(); render(); },
+  delMetric: id => {
+    if (!confirm('Supprimer cette mesure et tout son historique ?')) return;
+    state.metrics = state.metrics.filter(m => m.id !== id); delete state.measures[id]; closeSheet(); save(); render();
+  },
+  // entraînement
+  editWorkout: workoutForm,
+  addRow: () => $('exrows').insertAdjacentHTML('beforeend', exRow()),
+  rmRow: (_, el) => { if ($('exrows').children.length > 1) el.closest('.exrow').remove(); },
+  delWorkout: id => { if (!confirm('Supprimer cette séance modèle ?')) return; state.workouts = state.workouts.filter(w => w.id !== id); closeSheet(); save(); render(); },
+  startWorkout: id => {
+    const w = state.workouts.find(x => x.id === id);
+    state.active = { name: w ? w.name : 'Séance libre', start: Date.now(), items: (w ? w.items : []).map(it => {
+      const last = lastSets(it.name);
+      return { name: it.name, sets: Array.from({ length: it.sets }, (_, j) => newSet(it, last?.[j])) };
+    }) };
+    save(); render(); scrollTo(0, 0);
+  },
+  setDone: id => { const [it, j] = setRef(id); it.sets[j].done = !it.sets[j].done; save(); render(); },
+  addSet: i => { const it = state.active.items[i]; it.sets.push(newSet({}, it.sets[it.sets.length - 1])); save(); render(); },
+  rmSet: i => { state.active.items[i].sets.pop(); save(); render(); },
+  rmEx: i => { state.active.items.splice(i, 1); save(); render(); },
+  abortWorkout: () => { if (!confirm('Abandonner cette séance ? Elle ne sera pas enregistrée.')) return; state.active = null; save(); render(); },
+  finishWorkout: () => {
+    const a = state.active, items = a.items.map(it => ({ name: it.name, sets: it.sets.filter(x => x.done).map(x => ({ r: +x.r || 0, w: +x.w || 0, done: true })) })).filter(it => it.sets.length);
+    if (!items.length) return toast('Valide au moins une série avant de terminer');
+    const t = today();
+    ui.date = t;
+    mutate(() => {
+      state.sessions.push({ id: uid(), name: a.name, d: t, dur: Math.max(1, Math.round((Date.now() - a.start) / 6e4)), items, vol: volume(items) });
+      state.active = null;
+      if (!entry(t, 'workout')) { const e = { s: 'done', xp: withTitle(WORKOUT_XP, t), attr: 'corps', t: Date.now() }; setEntry(t, 'workout', e); gainToast(e, 'Séance terminée'); }
+      else toast('Séance enregistrée');
+    });
+  },
+  delSession: id => { if (!confirm('Supprimer cette séance de l\'historique ?')) return; state.sessions = state.sessions.filter(x => x.id !== id); save(); render(); },
+});
+
+document.addEventListener('submit', e => {
+  const form = e.target, fd = new FormData(form), id = form.dataset.id, kind = form.dataset.form;
+  if (kind === 'reward') {
+    const data = { name: fd.get('name').trim(), icon: fd.get('icon') || '🎁', cost: Math.max(1, Math.floor(+fd.get('cost')) || 1) };
+    if (!data.name) return;
+    if (id) Object.assign(state.rewards.find(r => r.id === id), data); else state.rewards.push({ id: uid(), ...data });
+  } else if (kind === 'metric') {
+    const name = fd.get('name').trim();
+    if (!name) return;
+    state.metrics.push({ id: uid(), icon: '📏', name, unit: fd.get('kind') === 'hm' ? '' : fd.get('unit').trim(), kind: fd.get('kind'), better: fd.get('better') });
+  } else if (kind === 'measure') {
+    const m = state.metrics.find(x => x.id === id), raw = fd.get('v');
+    const v = m.kind === 'hm' ? raw.split(':').reduce((h, x) => h * 60 + +x, 0) : +String(raw).replace(',', '.');
+    if (!Number.isFinite(v)) return toast('Valeur invalide');
+    const pts = (state.measures[id] ||= []), cur = pts.find(p => p.d === today());
+    if (cur) cur.v = v; else pts.push({ d: today(), v });
+  } else if (kind === 'workout') {
+    const ex = fd.getAll('ex'), sets = fd.getAll('sets'), reps = fd.getAll('reps'), kg = fd.getAll('kg');
+    const items = ex.map((n, i) => ({ name: n.trim(), sets: Math.min(20, Math.max(1, Math.floor(+sets[i]) || 1)), reps: Math.max(1, Math.floor(+reps[i]) || 1), kg: +String(kg[i]).replace(',', '.') || 0 })).filter(i => i.name);
+    const name = fd.get('name').trim();
+    if (!name || !items.length) return toast('Ajoute au moins un exercice');
+    if (id) Object.assign(state.workouts.find(w => w.id === id), { name, items }); else state.workouts.push({ id: uid(), name, items });
+  } else if (kind === 'addEx') {
+    const name = fd.get('ex').trim();
+    if (!name) return;
+    const last = lastSets(name);
+    state.active.items.push({ name, sets: last ? last.map(x => ({ r: x.r, w: x.w, done: false })) : [newSet({})] });
+  } else return;
+  closeSheet(); save(); render();
+});
+
+// Saisie des répétitions et charges pendant une séance : on enregistre sans redessiner, pour ne pas perdre le focus.
+document.addEventListener('input', e => {
+  if (!e.target.dataset.set || !state.active) return;
+  const [it, j, f] = setRef(e.target.dataset.set);
+  it.sets[j][f] = e.target.value;
+  save();
 });
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
