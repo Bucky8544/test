@@ -42,6 +42,17 @@ const BONUS = [
   ['🌍', 'Apprendre 10 mots d\'une langue', 'savoir'], ['✍️', 'Écrire 3 gratitudes', 'esprit'], ['🧘', '15 min d\'étirements', 'corps'],
   ['🎯', '1 h de travail sans distraction', 'discipline'], ['🥗', 'Cuisiner un repas maison', 'corps'], ['🤝', 'Faire un compliment sincère', 'social'],
 ];
+// Marchands de la boutique : un par semaine, chacun avec son thème.
+const MERCHANTS = {
+  food: { name: 'Cuisinier itinérant', icon: '🍳', quote: 'Tu as bien travaillé, passe à table.' },
+  game: { name: 'Pro gamer', icon: '🎮', quote: 'GG. Tu as mérité ta partie.' },
+  fun: { name: 'Saltimbanque', icon: '🎭', quote: 'Le spectacle est pour ceux qui ont fini leurs quêtes.' },
+};
+const REWARDS_DEFAULT = [
+  ['food', '🍔', 'Repas plaisir', 1000], ['food', '🍽️', 'Dîner au restaurant', 2000],
+  ['game', '🎨', 'Skin dans un jeu vidéo', 2000], ['game', '🕹️', 'Nouveau jeu vidéo', 2000],
+  ['fun', '🎬', 'Voir un film au cinéma', 2000],
+];
 const SUGGESTIONS = [
   { name: 'Se lever à 7 h', note: 'Debout, sans snooze', icon: '⏰', attr: 'discipline', xp: 20 },
   { name: 'Faire du sport', note: '30 min minimum', icon: '🏃', attr: 'corps', xp: 40 },
@@ -84,7 +95,7 @@ const diffDays = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
 
 /* ---------- état ---------- */
 let state = load();
-let ui = { tab: state.active ? 'train' : 'today', filter: 'todo', sub: 'stats', date: today() }; // on rouvre sur la séance en cours
+let ui = { tab: state.active ? 'train' : 'today', filter: 'todo', sub: 'stats', shop: 'shop', date: today() }; // on rouvre sur la séance en cours
 
 function load() {
   try {
@@ -95,7 +106,14 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  return { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, ...s };
+  if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
+    const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
+    const custom = s.rewards.filter(r => !old.includes(r.name)).map(r => ({ cat: 'fun', ...r }));
+    s.rewards = [...REWARDS_DEFAULT.map(([cat, icon, name, cost], i) => ({ id: 'r' + i, cat, icon, name, cost })), ...custom];
+    s.shopV = 2;
+  }
+  return s;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -598,7 +616,7 @@ const actions = {
   reset: () => {
     if (!confirm('Effacer définitivement toutes tes données ?')) return;
     try { localStorage.removeItem(KEY); } catch (e) { /* rien à effacer */ }
-    state = load(); ui = { tab: 'today', filter: 'todo', sub: 'stats', date: today() }; render();
+    state = load(); ui = { tab: 'today', filter: 'todo', sub: 'stats', shop: 'shop', date: today() }; render();
   },
 };
 
@@ -648,8 +666,7 @@ document.addEventListener('change', e => {
 
 /* ================= boutique, boss mensuel, mesures, entraînement ================= */
 const WORKOUT_XP = 30;
-const REWARD_EMOJIS = ['🎬', '🍔', '🎮', '🛍️', '🍫', '☕', '🍺', '🛌', '🎟️', '✈️', '📱', '🎁'];
-const REWARD_SUGG = [['🎬', 'Un épisode de série', 60], ['🍔', 'Repas plaisir', 200], ['🎮', '1 h de jeu vidéo', 100], ['🛍️', 'Achat plaisir', 1000]];
+const REWARD_EMOJIS = ['🍔', '🍽️', '🍫', '☕', '🎮', '🕹️', '🎨', '🎬', '🎟️', '✈️', '🛍️', '🎁'];
 const METRIC_PRESETS = [
   { icon: '⚖️', name: 'Poids', unit: 'kg', kind: 'num', better: 'down' },
   { icon: '⏰', name: 'Heure de réveil', unit: '', kind: 'hm', better: 'down' },
@@ -718,39 +735,69 @@ function bossCard(s) {
   </div>`;
 }
 
-/* ---------- boutique ---------- */
+/* ---------- boutique : un marchand différent chaque semaine, achats rangés dans le sac ---------- */
+const currentMerchant = () => {
+  const avail = Object.keys(MERCHANTS).filter(c => state.rewards.some(r => r.cat === c));
+  const d = diffDays(today(), '2024-01-01'); // un lundi : la rotation se fait chaque lundi
+  const at = n => avail[(Math.floor(d / 7) + n) % avail.length];
+  return { cat: at(0), next: avail.length > 1 ? at(1) : null, left: 7 - (d % 7) };
+};
+
 function viewShop(s) {
-  const last = state.purchases.slice(-8).reverse();
-  const sugg = REWARD_SUGG.map((r, i) => [r, i]).filter(([r]) => !state.rewards.some(x => x.name === r[1]));
-  return `
+  const tabs = `
   <h1 class="page-title">Boutique</h1>
-  <div class="card row between">
-    <div><span class="label">Tes pièces</span><div class="big" style="margin-top:6px">🪙 ${s.coins.toLocaleString('fr-FR')}</div></div>
-    <div class="muted small" style="max-width:150px;text-align:right">1 XP gagné = 1 pièce. Les dépenser ne fait pas baisser ton niveau.</div>
-  </div>
-  <div class="card">
-    <div class="row between" style="margin-bottom:8px"><span class="label">Récompenses</span><button class="chip" data-act="newReward">+ Ajouter</button></div>
-    ${state.rewards.length ? state.rewards.map(r => `
+  <div class="tabs" style="margin-top:12px">
+    ${[['shop', 'Marchand'], ['bag', `Sac <b>${state.bag.length}</b>`]].map(([f, l]) => `<button class="tab ${ui.shop === f ? 'on' : ''}" data-act="shopTab" data-id="${f}">${l}</button>`).join('')}
+    <span class="chip" style="margin-left:auto;font-size:13px;padding:7px 10px">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
+  </div>`;
+  if (ui.shop === 'bag') {
+    return `${tabs}
+    <p class="muted small" style="margin-top:12px">Tes récompenses achetées t'attendent ici. Une récompense utilisée disparaît du sac.</p>
+    ${state.bag.length ? `<div class="card">${state.bag.map(b => `
+      <div class="list-item"><span style="font-size:26px">${esc(b.icon)}</span><span class="t">${esc(b.name)}<br><span class="muted small">Achetée le ${esc(parse(b.d).toLocaleDateString('fr-FR'))}</span></span>
+        <button class="btn primary" style="padding:9px 12px" data-act="useItem" data-id="${b.id}">Utiliser</button></div>`).join('')}</div>`
+    : '<div class="empty"><span class="e">🎒</span>Ton sac est vide. Passe voir le marchand de la semaine.</div>'}`;
+  }
+  const { cat, next, left } = currentMerchant(), m = MERCHANTS[cat];
+  if (!m) return `${tabs}<div class="empty"><span class="e">🏚️</span>Aucun marchand : le catalogue est vide.</div><button class="btn block" data-act="catalog">Gérer le catalogue</button>`;
+  return `${tabs}
+  <div class="card merchant">
+    <div class="row between"><span class="label">Marchand de la semaine</span><span class="chip">Repart dans ${left} j</span></div>
+    <div class="row" style="margin-top:10px;gap:12px"><span class="q-ico">${m.icon}</span>
+      <div><b class="boss-name" style="margin:0">${m.name}</b><span class="muted small">« ${m.quote} »</span></div></div>
+    ${state.rewards.filter(r => r.cat === cat).map(r => `
     <div class="list-item">
-      <button class="row" style="flex:1;min-width:0;text-align:left" data-act="editReward" data-id="${r.id}"><span style="font-size:24px">${esc(r.icon)}</span><span class="t">${esc(r.name)}<br><span class="muted small">🪙 ${r.cost.toLocaleString('fr-FR')}</span></span></button>
+      <span style="font-size:26px">${esc(r.icon)}</span><span class="t">${esc(r.name)}<br><span class="muted small">🪙 ${r.cost.toLocaleString('fr-FR')}</span></span>
       <button class="btn ${s.coins >= r.cost ? 'primary' : ''}" style="padding:9px 12px" data-act="buy" data-id="${r.id}" ${s.coins >= r.cost ? '' : 'disabled'}>${s.coins >= r.cost ? 'Acheter' : `−${(r.cost - s.coins).toLocaleString('fr-FR')}`}</button>
-    </div>`).join('') : '<p class="muted small">Crée tes propres récompenses, ou pars des idées ci-dessous.</p>'}
-    ${sugg.length ? `<div class="choices" style="margin-top:12px">${sugg.map(([r, i]) => `<button class="chip" style="font-size:12px;padding:8px 10px" data-act="addSugg" data-id="${i}">+ ${r[0]} ${r[1]} · ${r[2]}</button>`).join('')}</div>` : ''}
+    </div>`).join('')}
   </div>
-  ${last.length ? `<div class="card"><span class="label">Derniers achats</span>${last.map(p => `<div class="list-item"><span class="t">${esc(p.name)}<br><span class="muted small">${esc(parse(p.d).toLocaleDateString('fr-FR'))}</span></span><span class="muted">−${p.cost} 🪙</span></div>`).join('')}</div>` : ''}`;
+  ${next ? `<p class="muted small" style="margin-top:12px">La semaine prochaine : ${MERCHANTS[next].icon} ${MERCHANTS[next].name}.</p>` : ''}
+  <button class="btn block" style="margin-top:14px" data-act="catalog">Gérer le catalogue des marchands</button>`;
+}
+
+function catalogSheet() {
+  openSheet(`
+    <h2>Catalogue des marchands</h2>
+    <p class="muted small" style="margin-top:4px">Chaque marchand ne vend ses récompenses que la semaine où il passe.</p>
+    ${Object.entries(MERCHANTS).map(([c, m]) => `
+    <div class="field"><span class="label">${m.icon} ${m.name}</span>
+      ${state.rewards.filter(r => r.cat === c).map(r => `<button class="list-item" data-act="editReward" data-id="${r.id}"><span style="font-size:22px">${esc(r.icon)}</span><span class="t">${esc(r.name)}</span><span class="muted">🪙 ${r.cost.toLocaleString('fr-FR')} ›</span></button>`).join('') || '<p class="muted small">Aucune récompense : ce marchand ne passera pas.</p>'}
+    </div>`).join('')}
+    <div class="actions"><button class="btn" data-act="close">Fermer</button><button class="btn primary" data-act="newReward">+ Récompense</button></div>`);
 }
 
 function rewardForm(id) {
-  const r = id ? state.rewards.find(x => x.id === id) : { name: '', icon: '🎁', cost: 100 };
+  const r = id ? state.rewards.find(x => x.id === id) : { name: '', icon: '🎁', cost: 1000, cat: currentMerchant().cat || 'food' };
   const emojis = REWARD_EMOJIS.includes(r.icon) ? REWARD_EMOJIS : [r.icon, ...REWARD_EMOJIS];
   openSheet(`
   <form data-form="reward" data-id="${id || ''}">
     <h2>${id ? 'Modifier la récompense' : 'Nouvelle récompense'}</h2>
-    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(r.name)}" placeholder="Un épisode de série" autocomplete="off"></label>
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(r.name)}" placeholder="Dîner au restaurant" autocomplete="off"></label>
+    <div class="field"><span class="label">Vendue par</span><div class="choices">${Object.entries(MERCHANTS).map(([c, m]) => choice('cat', c, `${m.icon} ${m.name}`, c === r.cat)).join('')}</div></div>
     <div class="field"><span class="label">Icône</span><div class="choices emoji">${emojis.map(e => choice('icon', e, e, e === r.icon)).join('')}</div></div>
     <label class="field"><span class="label">Prix en pièces</span><input class="input" name="cost" type="number" min="1" max="100000" required value="${r.cost}"></label>
     <div class="actions">
-      ${id ? `<button type="button" class="btn danger" data-act="delReward" data-id="${id}">Supprimer</button>` : '<button type="button" class="btn" data-act="close">Annuler</button>'}
+      ${id ? `<button type="button" class="btn danger" data-act="delReward" data-id="${id}">Supprimer</button>` : '<button type="button" class="btn" data-act="catalog">Annuler</button>'}
       <button class="btn primary">Enregistrer</button>
     </div>
   </form>`);
@@ -908,14 +955,22 @@ const newSet = (it, prev) => ({ r: prev?.r ?? it.reps ?? 10, w: prev?.w ?? it.kg
 Object.assign(actions, {
   sub: id => { ui.sub = id; render(); },
   // boutique
+  shopTab: id => { ui.shop = id; render(); },
+  catalog: catalogSheet,
   newReward: () => rewardForm(), editReward: rewardForm,
-  addSugg: i => { const [icon, name, cost] = REWARD_SUGG[i]; state.rewards.push({ id: uid(), icon, name, cost }); save(); render(); },
-  delReward: id => { state.rewards = state.rewards.filter(r => r.id !== id); closeSheet(); save(); render(); },
+  delReward: id => { state.rewards = state.rewards.filter(r => r.id !== id); save(); render(); catalogSheet(); },
   buy: id => {
     const r = state.rewards.find(x => x.id === id);
     if (compute().coins < r.cost || !confirm(`Acheter « ${r.name} » pour ${r.cost} pièces ?`)) return;
     state.purchases.push({ id: uid(), name: r.name, cost: r.cost, d: today() });
-    save(); render(); toast(`${r.icon} ${r.name} : profite bien !`, true);
+    state.bag.push({ id: uid(), name: r.name, icon: r.icon, d: today() });
+    save(); render(); toast(`${r.icon} ${r.name} ajouté à ton sac`, true);
+  },
+  useItem: id => {
+    const b = state.bag.find(x => x.id === id);
+    if (!b || !confirm(`Utiliser « ${b.name} » maintenant ? Elle disparaîtra du sac.`)) return;
+    state.bag = state.bag.filter(x => x !== b);
+    save(); render(); toast(`${b.icon} ${b.name} : profite bien !`, true);
   },
   // mesures
   newMetric: metricForm, logMeasure: measureForm,
@@ -960,9 +1015,10 @@ Object.assign(actions, {
 document.addEventListener('submit', e => {
   const form = e.target, fd = new FormData(form), id = form.dataset.id, kind = form.dataset.form;
   if (kind === 'reward') {
-    const data = { name: fd.get('name').trim(), icon: fd.get('icon') || '🎁', cost: Math.max(1, Math.floor(+fd.get('cost')) || 1) };
+    const data = { name: fd.get('name').trim(), icon: fd.get('icon') || '🎁', cost: Math.max(1, Math.floor(+fd.get('cost')) || 1), cat: fd.get('cat') };
     if (!data.name) return;
     if (id) Object.assign(state.rewards.find(r => r.id === id), data); else state.rewards.push({ id: uid(), ...data });
+    save(); render(); return catalogSheet();
   } else if (kind === 'metric') {
     const name = fd.get('name').trim();
     if (!name) return;
