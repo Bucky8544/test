@@ -3,6 +3,12 @@
 
 const KEY = 'ascension.v1';
 const PERFECT_BONUS = 25;
+const PROGRAM_DAYS = 365;
+const LEVEL_COST_CAP = 600; // coût max d'un niveau : au-delà, les niveaux s'enchaînent à rythme constant, sans limite
+const CATCHUP_XP = 10, CATCHUP_PENALTY = 20, MAX_CATCHUP = 3;
+const BONUS_XP = 30, BONUS_CHANCE = 0.35;
+// Titres de série : [jours de série, nom, bonus d'XP en %]. Perdu dès que la série est interrompue.
+const TITLES = [[15, 'Persévérant', 10], [30, 'Acharné', 15], [60, 'Inébranlable', 20], [100, 'Immortel', 25]];
 
 const ATTRS = {
   corps: { label: 'Corps', icon: '💪', color: '#ff6b6b' },
@@ -21,6 +27,21 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
   '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20],
 };
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
+// Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
+const CATCHUP = {
+  corps: [['🏃', '15 min de sport en plus'], ['💪', '30 squats'], ['🏃', 'Marche rapide de 20 min']],
+  esprit: [['🧘', '5 min de respiration'], ['✍️', 'Écrire 5 lignes sur ta journée'], ['🧘', 'Méditation de 10 min en plus']],
+  discipline: [['🧹', 'Ranger pendant 10 min'], ['🚿', 'Finir ta douche à l\'eau froide'], ['🎯', 'Préparer ta journée de demain']],
+  savoir: [['📚', 'Lire 10 pages en plus'], ['🌍', 'Apprendre 5 mots nouveaux'], ['📚', 'Lire un article de fond']],
+  social: [['🤝', 'Écrire à un proche'], ['🤝', 'Remercier quelqu\'un'], ['🤝', 'Appeler un ami 5 min']],
+};
+// Quêtes bonus aléatoires : [icône, nom, attribut]
+const BONUS = [
+  ['💪', '50 pompes dans la journée', 'corps'], ['🏃', 'Marche de 30 min sans téléphone', 'esprit'], ['📚', 'Lire 15 pages de plus', 'savoir'],
+  ['🤝', 'Appeler un proche', 'social'], ['🧹', 'Ranger une pièce à fond', 'discipline'], ['🥗', 'Aucun sucre ajouté aujourd\'hui', 'discipline'],
+  ['🌍', 'Apprendre 10 mots d\'une langue', 'savoir'], ['✍️', 'Écrire 3 gratitudes', 'esprit'], ['🧘', '15 min d\'étirements', 'corps'],
+  ['🎯', '1 h de travail sans distraction', 'discipline'], ['🥗', 'Cuisiner un repas maison', 'corps'], ['🤝', 'Faire un compliment sincère', 'social'],
+];
 const SUGGESTIONS = [
   { name: 'Se lever à 7 h', note: 'Debout, sans snooze', icon: '⏰', attr: 'discipline', xp: 20 },
   { name: 'Faire du sport', note: '30 min minimum', icon: '🏃', attr: 'corps', xp: 40 },
@@ -46,11 +67,11 @@ const ACHIEVEMENTS = [
   ['l5', '🎖️', 'Niveau 5', 'Atteindre le niveau 5', s => s.level >= 5],
   ['l10', '🏅', 'Niveau 10', 'Atteindre le niveau 10', s => s.level >= 10],
   ['l25', '🏆', 'Niveau 25', 'Atteindre le niveau 25', s => s.level >= 25],
+  ['l50', '👑', 'Niveau 50', 'Atteindre le niveau 50', s => s.level >= 50],
+  ['l100', '🌌', 'Niveau 100', 'Atteindre le niveau 100', s => s.level >= 100],
   ['early', '🌅', 'Lève-tôt', 'Une quête avant 8 h', s => s.early >= 1],
   ['balanced', '☯️', 'Équilibre', '100 XP dans chaque attribut', s => Object.keys(ATTRS).every(a => (s.attrs[a] || 0) >= 100)],
   ['master', '🧠', 'Spécialiste', '1 000 XP dans un attribut', s => Object.values(s.attrs).some(v => v >= 1000)],
-  ['half', '⛰️', 'Mi-parcours', 'Moitié du programme', s => s.dayNum > s.programDays / 2],
-  ['prog', '🏔️', 'Sommet', 'Programme terminé', s => s.dayNum > s.programDays],
 ];
 
 /* ---------- dates ---------- */
@@ -68,9 +89,9 @@ let ui = { tab: 'today', filter: 'todo', date: today() };
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.habits) && s.log) return s;
+    if (s && Array.isArray(s.habits) && s.log) { s.extras ||= {}; return s; }
   } catch (e) { /* stockage indisponible ou corrompu */ }
-  return { v: 1, profile: null, habits: [], log: {}, unlocked: {} };
+  return { v: 1, profile: null, habits: [], log: {}, unlocked: {}, extras: {} };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -86,7 +107,7 @@ const dueList = k => state.habits.filter(h => dueOn(h, k));
 
 function levelInfo(xp) {
   let level = 1, need = 100;
-  while (xp >= need) { xp -= need; level++; need = 100 + (level - 1) * 50; }
+  while (xp >= need) { xp -= need; level++; need = Math.min(100 + (level - 1) * 25, LEVEL_COST_CAP); }
   return { level, into: xp, need };
 }
 
@@ -106,18 +127,54 @@ function habitStreak(h, from = today()) {
   return n;
 }
 
-function globalStreak() {
+// Série globale : jours consécutifs avec au moins une quête terminée. Le jour `from` ne casse rien tant qu'il est en cours
+// (`assume` le compte comme réussi) ; un jour sans quête prévue, ou entièrement ignoré, est neutre.
+function globalStreak(from = today(), assume = false) {
+  const first = Object.keys(state.log).sort()[0] || from;
   let n = 0;
-  for (let i = 0, k = today(); i < 730; i++, k = addDays(k, -1)) {
-    const any = Object.values(state.log[k] || {}).some(e => e.s === 'done');
-    if (any) n++;
-    else if (i > 0) break;
+  for (let i = 0, k = from; k >= first || i === 0; i++, k = addDays(k, -1)) {
+    if (Object.values(state.log[k] || {}).some(e => e.s === 'done') || (i === 0 && assume)) n++;
+    else if (i > 0 && !dueList(k).every(h => entry(k, h.id)?.s === 'skip')) break;
   }
   return n;
 }
+const titleFor = streak => TITLES.findLast(t => streak >= t[0]);
+// XP d'une quête terminée le jour k, bonus de titre inclus.
+function withTitle(base, k) {
+  const t = titleFor(globalStreak(k, true));
+  return t ? Math.round(base * (1 + t[2] / 100)) : base;
+}
+
+function seeded(str) {
+  let h = 2166136261;
+  for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+}
+
+// Tire, à la première ouverture du jour, les quêtes de rattrapage (une par quête ratée la veille) et l'éventuelle quête bonus.
+function ensureExtras() {
+  const t = today(), p = state.profile;
+  if (!p || state.extras[t]) return;
+  const rnd = seeded(t + p.startDate), list = [], y = addDays(t, -1);
+  if (y >= p.startDate) {
+    const missed = dueList(y).filter(h => !['done', 'skip'].includes(entry(y, h.id)?.s)).slice(0, MAX_CATCHUP);
+    for (const h of missed) {
+      const pool = CATCHUP[h.attr].filter(q => !list.some(x => x.name === q[1]));
+      const q = pool[Math.floor(rnd() * pool.length)];
+      if (q) list.push({ id: 'x' + uid(), kind: 'catchup', icon: q[0], name: q[1], attr: h.attr, xp: CATCHUP_XP, pen: CATCHUP_PENALTY, for: h.name });
+    }
+  }
+  if (rnd() < BONUS_CHANCE) {
+    const q = BONUS[Math.floor(rnd() * BONUS.length)];
+    list.push({ id: 'x' + uid(), kind: 'bonus', icon: q[0], name: q[1], attr: q[2], xp: BONUS_XP });
+  }
+  state.extras[t] = list;
+  save();
+}
 
 function compute() {
-  const s = { xp: 0, attrs: {}, perDay: {}, done: 0, perfect: 0, early: 0 };
+  const s = { xp: 0, attrs: {}, perDay: {}, done: 0, perfect: 0, early: 0, penalty: 0 };
+  const t = today();
   for (const [k, day] of Object.entries(state.log)) {
     let dayXp = 0;
     for (const e of Object.values(day)) {
@@ -131,9 +188,19 @@ function compute() {
     if (dayXp) s.perDay[k] = dayXp;
     s.xp += dayXp;
   }
+  // Pénalités : quêtes de rattrapage non faites le jour où elles sont tombées.
+  for (const [k, list] of Object.entries(state.extras)) {
+    if (k >= t) continue;
+    const pen = list.reduce((a, x) => a + (x.kind === 'catchup' && entry(k, x.id)?.s !== 'done' ? x.pen : 0), 0);
+    if (pen) { s.penalty += pen; s.perDay[k] = (s.perDay[k] || 0) - pen; s.xp -= pen; }
+  }
+  s.xp = Math.max(0, s.xp);
   Object.assign(s, levelInfo(s.xp));
-  s.streak = Math.max(globalStreak(), ...state.habits.map(h => habitStreak(h)));
-  s.programDays = state.profile?.programDays || 66;
+  s.gstreak = globalStreak();
+  s.title = titleFor(s.gstreak);
+  s.streak = Math.max(s.gstreak, ...state.habits.map(h => habitStreak(h)));
+  s.seasonXp = Math.max(0, Object.entries(s.perDay).reduce((a, [k, v]) => a + (k.startsWith(t.slice(0, 7)) ? v : 0), 0));
+  s.rank = RANKS.findLastIndex(r => s.seasonXp >= r[1]);
   s.dayNum = state.profile ? diffDays(today(), state.profile.startDate) + 1 : 1;
   return s;
 }
@@ -153,6 +220,8 @@ function mutate(fn) {
   save();
   render();
   if (!wasPerfect && isPerfect(ui.date)) toast(`✨ Journée parfaite ! +${PERFECT_BONUS} XP`, true);
+  if (after.title && after.title !== before.title) toast(`🎖️ Titre obtenu : ${after.title[1]} (+${after.title[2]} % d'XP)`, true);
+  if (after.rank > before.rank) toast(`${RANKS[after.rank][2]} Rang ${RANKS[after.rank][0]} atteint : nouveau cadre`, true);
   if (after.level > before.level) levelUp(after.level);
 }
 
@@ -160,20 +229,31 @@ function setEntry(k, id, e) {
   if (!e) { if (state.log[k]) { delete state.log[k][id]; if (!Object.keys(state.log[k]).length) delete state.log[k]; } return; }
   (state.log[k] ||= {})[id] = e;
 }
-const doneEntry = h => ({ s: 'done', xp: h.xp, attr: h.attr, t: Date.now(), ...(h.target ? { n: h.target } : {}) });
+const doneEntry = (h, k) => ({ s: 'done', xp: withTitle(h.xp, k), attr: h.attr, t: Date.now(), ...(h.target ? { n: h.target } : {}) });
+const gainToast = (e, label) => toast(`+${e.xp} XP · ${label}`);
 
 function toggle(id) {
   const h = habit(id), k = ui.date;
   mutate(() => {
     if (entry(k, id)?.s === 'done') setEntry(k, id, null);
-    else { setEntry(k, id, doneEntry(h)); toast(`+${h.xp} XP · ${ATTRS[h.attr].label}`); }
+    else { const e = doneEntry(h, k); setEntry(k, id, e); gainToast(e, ATTRS[h.attr].label); }
+  });
+}
+// Quêtes bonus et de rattrapage : valables uniquement le jour où elles apparaissent.
+function toggleExtra(id) {
+  const k = ui.date, x = (state.extras[k] || []).find(x => x.id === id);
+  if (!x || k !== today()) return;
+  mutate(() => {
+    if (entry(k, id)?.s === 'done') return setEntry(k, id, null);
+    const e = { s: 'done', xp: withTitle(x.xp, k), attr: x.attr, t: Date.now() };
+    setEntry(k, id, e); gainToast(e, x.kind === 'bonus' ? 'Quête bonus' : 'Rattrapage');
   });
 }
 function increment(id) {
   const h = habit(id), k = ui.date;
   const n = Math.min(h.target, (entry(k, id)?.n || 0) + stepOf(h));
   mutate(() => {
-    if (n >= h.target) { setEntry(k, id, doneEntry(h)); toast(`+${h.xp} XP · ${ATTRS[h.attr].label}`); }
+    if (n >= h.target) { const e = doneEntry(h, k); setEntry(k, id, e); gainToast(e, ATTRS[h.attr].label); }
     else setEntry(k, id, { s: 'prog', n });
   });
 }
@@ -184,6 +264,7 @@ const $ = id => document.getElementById(id);
 
 function render() {
   if (!state.profile) { $('view').innerHTML = ''; $('nav').innerHTML = ''; return onboarding(); }
+  ensureExtras();
   const s = compute();
   $('view').innerHTML = { today: viewToday, stats: viewStats, ach: viewAch, profile: viewProfile }[ui.tab](s);
   $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['stats', '📈', 'Progression'], ['ach', '🏆', 'Succès'], ['profile', '⚙️', 'Profil']]
@@ -196,6 +277,9 @@ function viewToday(s) {
   const due = dueList(k);
   const groups = { todo: [], done: [], skip: [] };
   for (const h of due) { const st = entry(k, h.id)?.s; groups[st === 'done' ? 'done' : st === 'skip' ? 'skip' : 'todo'].push(h); }
+  const extras = (state.extras[k] || []).filter(x => (entry(k, x.id)?.s === 'done') === (ui.filter === 'done') && ui.filter !== 'skip');
+  const xDone = (state.extras[k] || []).filter(x => entry(k, x.id)?.s === 'done').length;
+  const counts = { todo: groups.todo.length + (state.extras[k] || []).length - xDone, done: groups.done.length + xDone, skip: groups.skip.length };
   const list = groups[ui.filter];
   const dateLabel = parse(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const msg = !due.length ? 'Aucune quête prévue ce jour.' : !groups.todo.length ? 'Tout est bouclé. Bien joué !' : groups.done.length ? 'Tu assures, continue !' : 'Une quête à la fois.';
@@ -204,12 +288,13 @@ function viewToday(s) {
   return `
   <div class="hud">
     <span class="chip lvl">NIV. ${s.level}</span>
-    <span class="chip">🔥 ${globalStreak()}</span>
+    <span class="chip">🔥 ${s.gstreak}</span>
     <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
+    ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}
   </div>
   <div class="day-head">
     <div>
-      <h1 class="day-title">${dayNum > p.programDays ? `Jour ${dayNum}` : `Jour ${dayNum} <small>/ ${p.programDays}</small>`}</h1>
+      <h1 class="day-title">${dayNum > PROGRAM_DAYS ? `Jour ${dayNum}` : `Jour ${dayNum} <small>/ ${PROGRAM_DAYS}</small>`}</h1>
       <p class="day-sub">${esc(dateLabel)} · ${msg}</p>
     </div>
     <div class="row">
@@ -222,10 +307,32 @@ function viewToday(s) {
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
   <div class="tabs">
-    ${[['todo', 'À faire'], ['done', 'Terminé'], ['skip', 'Ignoré']].map(([f, l]) => `<button class="tab ${ui.filter === f ? 'on' : ''}" data-act="filter" data-id="${f}">${l}<b>${groups[f].length}</b></button>`).join('')}
+    ${[['todo', 'À faire'], ['done', 'Terminé'], ['skip', 'Ignoré']].map(([f, l]) => `<button class="tab ${ui.filter === f ? 'on' : ''}" data-act="filter" data-id="${f}">${l}<b>${counts[f]}</b></button>`).join('')}
     <button class="icon-btn" data-act="new" aria-label="Nouvelle quête">+</button>
   </div>
-  ${list.length ? list.map(h => questCard(h, k)).join('') : `<div class="empty"><span class="e">${empty[0]}</span>${empty[1]}</div>`}`;
+  ${extras.map(x => extraCard(x, k)).join('')}
+  ${list.length ? list.map(h => questCard(h, k)).join('') : extras.length ? '' : `<div class="empty"><span class="e">${empty[0]}</span>${empty[1]}</div>`}`;
+}
+
+function extraCard(x, k) {
+  const done = entry(k, x.id)?.s === 'done', bonus = x.kind === 'bonus', expired = k !== today();
+  const art = QUEST_ART[x.icon];
+  const sub = done ? 'Terminée' : bonus ? (expired ? 'Expirée' : 'Facultative · disparaît ce soir')
+    : expired ? `Non faite · −${x.pen} XP` : `Pour « ${esc(x.for)} » ratée hier · −${x.pen} XP si non faite ce soir`;
+  return `
+  <article class="quest extra ${x.kind} ${done ? 'done' : ''} ${art ? 'art' : ''}" style="--c:${bonus ? 'var(--gold)' : 'var(--danger)'}${art ? `;--img:url(assets/quests/${art[0]}.webp);--y:${art[1]}%` : ''}">
+    ${art ? '' : `<div class="q-ico">${esc(x.icon)}</div>`}
+    <div class="q-body">
+      <div class="q-top">
+        <span class="chip tag">${bonus ? '★ Quête bonus' : '⚠ Rattrapage'}</span>
+        <span class="chip xp">+${x.xp} XP</span>
+        <span class="chip attr" style="--c:${ATTRS[x.attr].color}">${ATTRS[x.attr].label}</span>
+      </div>
+      <h3>${esc(x.name)}</h3>
+      <p>${sub}</p>
+    </div>
+    <div class="q-actions">${expired ? '' : `<button class="check ${done ? 'on' : ''}" data-act="xtoggle" data-id="${x.id}" aria-label="${done ? 'Annuler' : 'Terminer'} ${esc(x.name)}">✓</button>`}</div>
+  </article>`;
 }
 
 function questCard(h, k) {
@@ -257,17 +364,16 @@ function viewStats(s) {
   const p = state.profile, t = today();
   // XP sur 14 jours
   const days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
-  const max = Math.max(50, ...days.map(k => s.perDay[k] || 0));
-  const week = days.slice(7).reduce((a, k) => a + (s.perDay[k] || 0), 0);
-  const prev = days.slice(0, 7).reduce((a, k) => a + (s.perDay[k] || 0), 0);
+  const xpOf = k => Math.max(0, s.perDay[k] || 0);
+  const max = Math.max(50, ...days.map(xpOf));
+  const week = days.slice(7).reduce((a, k) => a + xpOf(k), 0);
+  const prev = days.slice(0, 7).reduce((a, k) => a + xpOf(k), 0);
   // saison = mois en cours
-  const month = t.slice(0, 7);
-  const seasonXp = Object.entries(s.perDay).reduce((a, [k, v]) => a + (k.startsWith(month) ? v : 0), 0);
-  const ri = RANKS.findLastIndex(r => seasonXp >= r[1]);
-  const rank = RANKS[ri], next = RANKS[ri + 1];
+  const seasonXp = s.seasonXp, rank = RANKS[s.rank], next = RANKS[s.rank + 1];
+  const nextTitle = TITLES.find(x => s.gstreak < x[0]);
   const endOfMonth = new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 0).getDate() - parse(t).getDate();
   // carte du programme
-  const cells = Array.from({ length: p.programDays }, (_, i) => {
+  const cells = Array.from({ length: PROGRAM_DAYS }, (_, i) => {
     const k = addDays(p.startDate, i);
     if (k > t) return '<i class="fut"></i>';
     const due = dueList(k).filter(h => entry(k, h.id)?.s !== 'skip');
@@ -275,21 +381,27 @@ function viewStats(s) {
     const bg = ratio ? `background:color-mix(in srgb, var(--accent) ${Math.round(25 + ratio * 75)}%, var(--surface2))` : '';
     return `<i class="${k === t ? 'now' : ''}" style="${bg}" title="Jour ${i + 1}"></i>`;
   }).join('');
-  const doneDays = Math.min(Math.max(s.dayNum, 1), p.programDays);
+  const doneDays = Math.min(Math.max(s.dayNum, 1), PROGRAM_DAYS);
 
   return `
   <h1 class="page-title">Progression</h1>
-  <div class="card level-card">
+  <div class="card level-card frame f${s.rank}">
     <div class="level-badge"><div><b>${s.level}</b><span>NIVEAU</span></div></div>
     <div style="flex:1">
       <div class="big">${s.xp.toLocaleString('fr-FR')}</div>
-      <div class="muted small" style="margin:4px 0 10px">XP gagnés · encore ${s.need - s.into} XP pour le niv. ${s.level + 1}</div>
+      <div class="muted small" style="margin:4px 0 10px">XP${s.penalty ? ` (dont −${s.penalty} de pénalités)` : ' gagnés'} · encore ${s.need - s.into} XP pour le niv. ${s.level + 1}</div>
       <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
     </div>
   </div>
   <div class="grid2" style="margin-top:14px">
     <div class="card"><span class="label">Quêtes terminées</span><div class="big">${s.done}</div></div>
     <div class="card"><span class="label">Journées parfaites</span><div class="big">${s.perfect}</div></div>
+  </div>
+  <div class="card">
+    <div class="row between" style="margin-bottom:12px"><span class="label">Série et titre</span><span class="chip">🔥 ${s.gstreak} j</span></div>
+    <b style="display:block;font-size:20px;font-weight:900">${s.title ? `🎖️ ${s.title[1]}` : 'Aucun titre'}</b>
+    <div class="muted small" style="margin:2px 0 8px">${s.title ? `+${s.title[2]} % d'XP sur chaque quête tant que la série tient` : 'Les titres donnent un bonus d\'XP sur chaque quête'}${nextTitle ? ` · ${nextTitle[1]} (+${nextTitle[2]} %) dans ${nextTitle[0] - s.gstreak} j` : ''}</div>
+    <div class="bar"><i style="width:${nextTitle ? (s.gstreak / nextTitle[0]) * 100 : 100}%"></i></div>
   </div>
   <div class="card">
     <span class="label">Attributs</span>
@@ -299,18 +411,19 @@ function viewStats(s) {
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">XP / jour · 14 jours</span>
       <span class="chip ${week >= prev ? 'xp' : ''}">${week >= prev ? '▲' : '▼'} ${week} XP cette semaine</span></div>
-    <div class="bars">${days.map(k => `<div class="${k === t ? 'today' : ''}"><i class="${s.perDay[k] ? 'has' : ''}" style="height:${((s.perDay[k] || 0) / max) * 100}%"></i>${parse(k).getDate()}</div>`).join('')}</div>
+    <div class="bars">${days.map(k => `<div class="${k === t ? 'today' : ''}"><i class="${xpOf(k) ? 'has' : ''}" style="height:${(xpOf(k) / max) * 100}%"></i>${parse(k).getDate()}</div>`).join('')}</div>
   </div>
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Saison · ${esc(parse(t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</span><span class="chip">${endOfMonth} j restants</span></div>
     <div class="rank"><span class="medal">${rank[2]}</span>
       <div style="flex:1"><b style="display:block;font-size:22px;font-weight:900">${rank[0]}</b>
+        <div class="muted small">Cadre ${rank[0]} actif sur ta carte de joueur</div>
         <div class="muted small" style="margin:2px 0 8px">${seasonXp} XP cette saison${next ? ` · ${next[1] - seasonXp} XP avant ${next[0]}` : ' · rang maximal'}</div>
         <div class="bar"><i style="width:${next ? ((seasonXp - rank[1]) / (next[1] - rank[1])) * 100 : 100}%"></i></div></div>
     </div>
   </div>
   <div class="card">
-    <div class="row between" style="margin-bottom:12px"><span class="label">Programme · ${p.programDays} jours</span><span class="chip">Jour ${doneDays} / ${p.programDays}</span></div>
+    <div class="row between" style="margin-bottom:12px"><span class="label">Programme · ${PROGRAM_DAYS} jours</span><span class="chip">Jour ${doneDays} / ${PROGRAM_DAYS}</span></div>
     <div class="heat">${cells}</div>
   </div>`;
 }
@@ -342,12 +455,11 @@ function viewProfile(s) {
   const p = state.profile, active = state.habits.filter(h => !h.archivedAt);
   return `
   <h1 class="page-title">Profil</h1>
-  <div class="card">
-    <span class="label">Joueur</span>
+  <div class="card frame f${s.rank}">
+    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></div>
     <div class="row"><div class="level-badge" style="width:56px;height:56px;border-radius:16px"><div><b style="font-size:24px">${s.level}</b></div></div>
-      <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP</div></div></div>
+      <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP${s.title ? ` · 🎖️ ${s.title[1]}` : ''}</div></div></div>
     <label class="field"><span class="label">Pseudo</span><input class="input" data-change="name" value="${esc(p.name)}" maxlength="24"></label>
-    <label class="field"><span class="label">Durée du programme (jours)</span><input class="input" data-change="programDays" type="number" min="7" max="365" value="${p.programDays}"></label>
   </div>
   <div class="card">
     <div class="row between" style="margin-bottom:8px"><span class="label">Mes quêtes · ${active.length}</span><button class="chip" data-act="new">+ Ajouter</button></div>
@@ -379,8 +491,6 @@ function onboarding() {
     <h2>Bienvenue dans Ascension ⚔️</h2>
     <p class="muted small" style="margin-top:6px">Tes habitudes deviennent des quêtes. Chaque quête terminée te rapporte de l'XP et fait grimper tes attributs.</p>
     <label class="field"><span class="label">Ton pseudo</span><input class="input" name="name" required maxlength="24" placeholder="Héros" autocomplete="off"></label>
-    <div class="field"><span class="label">Durée du programme</span>
-      <div class="choices">${[30, 66, 90].map(n => choice('programDays', n, `${n} jours`, n === 66)).join('')}</div></div>
     <div class="field"><span class="label">Quêtes de départ (modifiables ensuite)</span>
       <div class="choices">${SUGGESTIONS.map((q, i) => choice('sugg', i, `${q.icon} ${esc(q.name)}`, i < 3, 'checkbox')).join('')}</div></div>
     <div class="actions"><button class="btn primary">Commencer l'aventure</button></div>
@@ -439,7 +549,7 @@ const actions = {
   tab: id => { ui.tab = id; render(); scrollTo(0, 0); },
   filter: id => { ui.filter = id; render(); },
   day: id => { const k = addDays(ui.date, +id); if (k >= state.profile.startDate && k <= today()) { ui.date = k; render(); } },
-  toggle, inc: increment,
+  toggle, inc: increment, xtoggle: toggleExtra,
   menu: questMenu,
   new: () => habitForm(),
   edit: habitForm,
@@ -484,7 +594,7 @@ document.addEventListener('submit', e => {
   const form = e.target, fd = new FormData(form);
   if (form.dataset.form === 'onboard') {
     const t = today();
-    state.profile = { name: fd.get('name').trim() || 'Héros', startDate: t, programDays: +fd.get('programDays') };
+    state.profile = { name: fd.get('name').trim() || 'Héros', startDate: t };
     state.habits = fd.getAll('sugg').map(i => ({ id: uid(), days: [0, 1, 2, 3, 4, 5, 6], createdAt: t, ...SUGGESTIONS[i] }));
     closeSheet(); save(); render();
   } else if (form.dataset.form === 'habit') {
@@ -506,13 +616,12 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.change === 'name') { state.profile.name = el.value.trim() || 'Héros'; save(); render(); }
-  if (el.dataset.change === 'programDays') { state.profile.programDays = Math.min(365, Math.max(7, Math.floor(+el.value) || 66)); save(); render(); }
   if (el.id === 'file' && el.files[0]) {
     el.files[0].text().then(txt => {
       const s = JSON.parse(txt);
       if (!s || !s.profile || !Array.isArray(s.habits) || typeof s.log !== 'object') throw new Error('format');
       if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-      state = { unlocked: {}, ...s }; ui.date = today(); save(); render(); toast('Sauvegarde importée');
+      state = { unlocked: {}, extras: {}, ...s }; ui.date = today(); save(); render(); toast('Sauvegarde importée');
     }).catch(() => toast('⚠️ Fichier de sauvegarde invalide'));
   }
 });

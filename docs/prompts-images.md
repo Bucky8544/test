@@ -298,20 +298,20 @@ Fichier : `assets/achievements/master.webp`
 A samurai in mid sword strike in front of a huge full moon, swirling leaves. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B17 — Mi-parcours
+### B17 — Niveau 50
 
-Fichier : `assets/achievements/half.webp`
-
-```
-A hiker resting at a mountain pass halfway up, looking at the summit ahead and the valley behind. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
-
-### B18 — Sommet
-
-Fichier : `assets/achievements/prog.webp`
+Fichier : `assets/achievements/l50.webp`
 
 ```
 A hero standing on the highest summit above the clouds, planting a flag, radiant sun behind. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B18 — Niveau 100
+
+Fichier : `assets/achievements/l100.webp`
+
+```
+A crowned hero silhouette standing on a cliff before a vast glowing galaxy and shooting stars. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
 ## C. Emblèmes de rang
