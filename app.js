@@ -7,6 +7,10 @@ const PROGRAM_DAYS = 365;
 const LEVEL_COST_CAP = 600; // coût max d'un niveau : au-delà, les niveaux s'enchaînent à rythme constant, sans limite
 const CATCHUP_XP = 10, CATCHUP_PENALTY = 20, MAX_CATCHUP = 3;
 const BONUS_XP = 30, BONUS_CHANCE = 0.35;
+const BEFORE_BONUS = 50; // % d'XP en plus si une quête à horaire est faite avant l'heure
+const FOCUS_MIN = 25, FOCUS_XP = 15, FOCUS_MAX = 8;
+// Paliers des quêtes d'abstinence : [jours sans écart, XP]
+const ABST_STEPS = [[7, 50], [30, 150], [100, 400], [365, 1000]];
 // Titres de série : [jours de série, nom, bonus d'XP en %]. Perdu dès que la série est interrompue.
 const TITLES = [[15, 'Persévérant', 10], [30, 'Acharné', 15], [60, 'Inébranlable', 20], [100, 'Immortel', 25]];
 
@@ -65,6 +69,22 @@ const REWARDS_DEFAULT = [
   ['game', '🎨', 'Skin dans un jeu vidéo', 2000], ['game', '🕹️', 'Nouveau jeu vidéo', 2000],
   ['fun', '🎬', 'Voir un film au cinéma', 2000],
 ];
+// Campagnes : une quête par étape, l'étape suivante se débloque après `need` réussites.
+const CAMP = {
+  run5k: { name: 'De 0 à 5 km', icon: '🏃', attr: 'corps', xp: 40, reward: 500, days: [1, 3, 6], desc: 'De la marche à 5 km de course en six étapes, 3 séances par semaine (lundi, mercredi, samedi).',
+    steps: [{ name: 'Marcher 30 min d\'un bon pas', need: 4 }, { name: '1 min de course, 2 min de marche, pendant 20 min', need: 4 }, { name: '2 min de course, 1 min de marche, pendant 20 min', need: 4 },
+      { name: 'Courir 10 min sans t\'arrêter', need: 4 }, { name: 'Courir 20 min sans t\'arrêter', need: 4 }, { name: 'Courir 5 km', need: 3 }] },
+  wake: { name: '30 jours de réveil matinal', icon: '⏰', attr: 'discipline', xp: 20, reward: 600, days: [0, 1, 2, 3, 4, 5, 6], desc: 'Avancer ton réveil par paliers de 30 min. Bonus de +50 % si tu valides avant l\'heure.',
+    steps: [{ name: 'Debout avant 8 h', before: '08:00', need: 10 }, { name: 'Debout avant 7 h 30', before: '07:30', need: 10 }, { name: 'Debout avant 7 h', before: '07:00', need: 10 }] },
+  med: { name: 'Méditation : de 5 à 20 min', icon: '🧘', attr: 'esprit', xp: 10, reward: 400, days: [0, 1, 2, 3, 4, 5, 6], desc: 'Une séance par jour avec le minuteur intégré, 5 minutes de plus chaque semaine.',
+    steps: [{ name: 'Méditer 5 min', timer: 5, need: 7 }, { name: 'Méditer 10 min', timer: 10, need: 7 }, { name: 'Méditer 15 min', timer: 15, need: 7 }, { name: 'Méditer 20 min', timer: 20, need: 7 }] },
+  push: { name: '100 pompes', icon: '💪', attr: 'corps', xp: 20, reward: 500, days: [1, 3, 5], desc: 'De 30 à 100 pompes dans la journée, en séries libres, 3 jours par semaine.',
+    steps: [30, 50, 75, 100].map(n => ({ name: `${n} pompes dans la journée`, target: n, unit: 'pompes', need: 4 })) },
+  read: { name: 'Lecteur assidu', icon: '📚', attr: 'savoir', xp: 20, reward: 400, days: [0, 1, 2, 3, 4, 5, 6], desc: 'Installer la lecture quotidienne, de 10 à 30 pages par jour.',
+    steps: [10, 20, 30].map(n => ({ name: `Lire ${n} pages`, target: n, unit: 'pages', need: 7 })) },
+  detox: { name: 'Détox numérique', icon: '📵', attr: 'discipline', xp: 20, reward: 400, days: [0, 1, 2, 3, 4, 5, 6], desc: 'Reprendre la main sur ton téléphone en trois étapes.',
+    steps: [{ name: 'Pas de téléphone la première heure', need: 7 }, { name: 'Pas d\'écran après 22 h', need: 7 }, { name: 'Une soirée entière sans écran', need: 5 }] },
+};
 const SUGGESTIONS = [
   { name: 'Se lever à 7 h', note: 'Debout, sans snooze', icon: '⏰', attr: 'discipline', xp: 20 },
   { name: 'Faire du sport', note: '30 min minimum', icon: '🏃', attr: 'corps', xp: 40 },
@@ -95,6 +115,11 @@ const ACHIEVEMENTS = [
   ['early', '🌅', 'Lève-tôt', 'Une quête avant 8 h', s => s.early >= 1],
   ['balanced', '☯️', 'Équilibre', '100 XP dans chaque attribut', s => Object.keys(ATTRS).every(a => (s.attrs[a] || 0) >= 100)],
   ['master', '🧠', 'Spécialiste', '1 000 XP dans un attribut', s => Object.values(s.attrs).some(v => v >= 1000)],
+  ['weekly', '📅', 'Régulier', 'Quota hebdomadaire 4 semaines de suite', s => s.weekBest >= 4],
+  ['abst30', '⛓️', 'Volonté de fer', '30 jours d\'abstinence', s => s.abstBest >= 30],
+  ['camp', '🗺️', 'Explorateur', 'Terminer une campagne', s => s.campDone >= 1],
+  ['focus', '🎯', 'Concentré', '10 blocs de concentration', s => s.focus >= 10],
+  ['once10', '📌', 'Efficace', '10 quêtes uniques terminées', s => s.onceDone >= 10],
 ];
 
 /* ---------- dates ---------- */
@@ -118,7 +143,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, ...s };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
     const custom = s.rewards.filter(r => !old.includes(r.name)).map(r => ({ cat: 'fun', ...r }));
@@ -136,8 +161,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const habit = id => state.habits.find(h => h.id === id);
 const entry = (k, id) => state.log[k]?.[id];
-const dueOn = (h, k) => h.days.includes(parse(k).getDay()) && k >= h.createdAt && (!h.archivedAt || k < h.archivedAt);
+const typeOf = h => h.type || 'daily'; // daily, weekly, abstain, once
+const activeOn = (h, k) => k >= h.createdAt && (!h.archivedAt || k < h.archivedAt);
+// Quêtes obligatoires un jour donné (quotidiennes) : elles comptent pour la journée parfaite et les rattrapages.
+const dueOn = (h, k) => typeOf(h) === 'daily' && h.days.includes(parse(k).getDay()) && activeOn(h, k);
 const dueList = k => state.habits.filter(h => dueOn(h, k));
+// Quêtes affichées dans la liste du jour (l'abstinence a sa propre carte).
+function shownOn(h, k) {
+  if (!activeOn(h, k)) return false;
+  const t = typeOf(h);
+  if (t === 'daily') return dueOn(h, k);
+  if (t === 'weekly') return entry(k, h.id)?.s === 'done' || weekDone(h, k, k) < h.perWeek; // visible jusqu'à ce que le quota soit atteint
+  if (t === 'once') return !h.doneAt || h.doneAt === k;
+  return false;
+}
 
 function levelInfo(xp) {
   let level = 1, need = 100;
@@ -155,10 +192,11 @@ function classOf(s) {
 
 function isPerfect(k) {
   const due = dueList(k);
-  return due.length > 0 && due.every(h => entry(k, h.id)?.s === 'done');
+  return due.length > 0 && due.every(h => entry(k, h.id)?.s === 'done') && !state.habits.some(h => typeOf(h) === 'abstain' && (h.slips || []).includes(k));
 }
 
 function habitStreak(h, from = today()) {
+  if (typeOf(h) !== 'daily') return 0;
   let n = 0;
   for (let i = 0, k = from; i < 730 && k >= h.createdAt; i++, k = addDays(k, -1)) {
     if (!dueOn(h, k)) continue;
@@ -200,11 +238,17 @@ function ensureExtras() {
   if (!p || state.extras[t]) return;
   const rnd = seeded(t + p.startDate), list = [], y = addDays(t, -1);
   if (y >= p.startDate) {
-    const missed = dueList(y).filter(h => !['done', 'skip'].includes(entry(y, h.id)?.s)).slice(0, MAX_CATCHUP);
-    for (const h of missed) {
+    // Par priorité : écarts d'abstinence, quotas hebdomadaires (le lundi), puis quêtes quotidiennes ratées.
+    const missed = state.habits.filter(h => typeOf(h) === 'abstain' && (h.slips || []).includes(y)).map(h => [h, `Écart sur « ${h.name} » hier`]);
+    if (parse(t).getDay() === 1) {
+      const lm = addDays(t, -7);
+      for (const h of state.habits) if (typeOf(h) === 'weekly' && h.createdAt <= lm && activeOn(h, y) && weekDone(h, lm) < h.perWeek) missed.push([h, `Quota de « ${h.name} » non atteint la semaine dernière`]);
+    }
+    for (const h of dueList(y)) if (!['done', 'skip'].includes(entry(y, h.id)?.s)) missed.push([h, `« ${h.name} » ratée hier`]);
+    for (const [h, why] of missed.slice(0, MAX_CATCHUP)) {
       const pool = CATCHUP[h.attr].filter(q => !list.some(x => x.name === q[1]));
       const q = pool[Math.floor(rnd() * pool.length)];
-      if (q) list.push({ id: 'x' + uid(), kind: 'catchup', icon: q[0], name: q[1], attr: h.attr, xp: CATCHUP_XP, pen: CATCHUP_PENALTY, for: h.name });
+      if (q) list.push({ id: 'x' + uid(), kind: 'catchup', icon: q[0], name: q[1], attr: h.attr, xp: CATCHUP_XP, pen: CATCHUP_PENALTY, for: h.name, why });
     }
   }
   if (rnd() < BONUS_CHANCE) {
@@ -218,12 +262,14 @@ function ensureExtras() {
 }
 
 function compute() {
-  const s = { xp: 0, attrs: {}, perDay: {}, done: 0, perfect: 0, early: 0, penalty: 0 };
+  const s = { xp: 0, attrs: {}, perDay: {}, done: 0, perfect: 0, early: 0, penalty: 0, focus: 0, onceDone: 0, abstBest: 0, campDone: 0, weekBest: 0 };
   const t = today();
   for (const [k, day] of Object.entries(state.log)) {
     let dayXp = 0;
-    for (const e of Object.values(day)) {
+    for (const [id, e] of Object.entries(day)) {
       if (e.s !== 'done') continue;
+      if (e.focus) s.focus++;
+      if (typeOf(habit(id) || {}) === 'once' && habit(id)) s.onceDone++;
       dayXp += e.xp;
       s.attrs[e.attr] = (s.attrs[e.attr] || 0) + e.xp;
       s.done++;
@@ -239,6 +285,16 @@ function compute() {
     const pen = list.reduce((a, x) => a + (x.kind === 'catchup' && entry(k, x.id)?.s !== 'done' ? x.pen : 0), 0);
     if (pen) { s.penalty += pen; s.perDay[k] = (s.perDay[k] || 0) - pen; s.xp -= pen; }
   }
+  // Paliers d'abstinence et campagnes terminées.
+  const award = (k, xp, attr) => { s.xp += xp; s.perDay[k] = (s.perDay[k] || 0) + xp; s.attrs[attr] = (s.attrs[attr] || 0) + xp; };
+  for (const h of state.habits) {
+    const ty = typeOf(h);
+    if (ty === 'abstain') {
+      s.abstBest = Math.max(s.abstBest, ...abstRuns(h).map(([a, b]) => diffDays(b, a)));
+      for (const [d, , xp] of abstMilestones(h)) award(d, xp, h.attr);
+    } else if (ty === 'weekly') s.weekBest = Math.max(s.weekBest, weekStreak(h));
+  }
+  for (const c of state.campaigns) if (c.doneAt) { award(c.doneAt, CAMP[c.tpl].reward, CAMP[c.tpl].attr); s.campDone++; }
   // Boss mensuels vaincus : récompense en XP.
   s.bossWins = 0;
   const prevMonth = dkey(new Date(parse(t).getFullYear(), parse(t).getMonth() - 1, 1)).slice(0, 7);
@@ -287,14 +343,27 @@ function setEntry(k, id, e) {
   if (!e) { if (state.log[k]) { delete state.log[k][id]; if (!Object.keys(state.log[k]).length) delete state.log[k]; } return; }
   (state.log[k] ||= {})[id] = e;
 }
-const doneEntry = (h, k) => ({ s: 'done', xp: withTitle(h.xp, k), attr: h.attr, t: Date.now(), ...(h.target ? { n: h.target } : {}) });
-const gainToast = (e, label) => toast(`+${e.xp} XP · ${label}`);
+// XP d'une quête terminée : moitié si une quête unique est en retard, +50 % si faite avant l'heure fixée (le jour même).
+function doneEntry(h, k) {
+  let xp = h.xp, why = '';
+  if (typeOf(h) === 'once' && h.due && k > h.due) { xp = Math.round(xp / 2); why = 'en retard, XP divisé par 2'; }
+  if (h.before && k === today() && nowHM() < h.before) { xp = Math.round(xp * (1 + BEFORE_BONUS / 100)); why = `avant ${fmtH(h.before)}, +${BEFORE_BONUS} %`; }
+  return { s: 'done', xp: withTitle(xp, k), attr: h.attr, t: Date.now(), ...(h.target ? { n: h.target } : {}), ...(why ? { why } : {}) };
+}
+const gainToast = (e, label) => toast(`+${e.xp} XP · ${label}${e.why ? ` (${e.why})` : ''}`);
+function markDone(h, k) {
+  const e = doneEntry(h, k);
+  setEntry(k, h.id, e);
+  if (typeOf(h) === 'once') h.doneAt = k;
+  gainToast(e, ATTRS[h.attr].label);
+  if (h.camp) campAdvance(h);
+}
 
 function toggle(id) {
   const h = habit(id), k = ui.date;
   mutate(() => {
-    if (entry(k, id)?.s === 'done') setEntry(k, id, null);
-    else { const e = doneEntry(h, k); setEntry(k, id, e); gainToast(e, ATTRS[h.attr].label); }
+    if (entry(k, id)?.s === 'done') { setEntry(k, id, null); delete h.doneAt; if (h.camp) campRollback(h); }
+    else markDone(h, k);
   });
 }
 // Quêtes bonus et de rattrapage : valables uniquement le jour où elles apparaissent.
@@ -311,7 +380,7 @@ function increment(id) {
   const h = habit(id), k = ui.date;
   const n = Math.min(h.target, (entry(k, id)?.n || 0) + stepOf(h));
   mutate(() => {
-    if (n >= h.target) { const e = doneEntry(h, k); setEntry(k, id, e); gainToast(e, ATTRS[h.attr].label); }
+    if (n >= h.target) markDone(h, k);
     else setEntry(k, id, { s: 'prog', n });
   });
 }
@@ -322,20 +391,24 @@ const $ = id => document.getElementById(id);
 
 function render() {
   if (!state.profile) { $('view').innerHTML = ''; $('nav').innerHTML = ''; return onboarding(); }
+  ensureProgress();
   ensureExtras();
   ensureBoss();
+  checkMilestones();
   const s = compute();
   $('view').innerHTML = { today: viewToday, train: viewTrain, shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s);
   $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['train', '🏋️', 'Séances'], ['shop', '🛒', 'Boutique'], ['stats', '📈', 'Progrès'], ['profile', '⚙️', 'Profil']]
     .map(([t, e, l]) => `<button data-act="tab" data-id="${t}" class="${ui.tab === t ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>`;
   tickRest();
+  setTimeout(tickTimer);
   maybeRecap();
 }
 
 function viewToday(s) {
   const k = ui.date, p = state.profile, isToday = k === today();
   const dayNum = diffDays(k, p.startDate) + 1;
-  const due = dueList(k);
+  const due = state.habits.filter(h => shownOn(h, k));
+  const abst = state.habits.filter(h => typeOf(h) === 'abstain' && activeOn(h, k));
   const groups = { todo: [], done: [], skip: [] };
   for (const h of due) { const st = entry(k, h.id)?.s; groups[st === 'done' ? 'done' : st === 'skip' ? 'skip' : 'todo'].push(h); }
   const extras = (state.extras[k] || []).filter(x => (entry(k, x.id)?.s === 'done') === (ui.filter === 'done') && ui.filter !== 'skip');
@@ -369,20 +442,22 @@ function viewToday(s) {
     <div class="row between"><span>Niveau ${s.level}</span><span>${s.into} / ${s.need} XP</span></div>
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
-  ${isToday ? bossCard(s) : ''}
+  ${isToday ? bossCard(s) + campCards() : ''}
+  ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
   <div class="tabs">
     ${[['todo', 'À faire'], ['done', 'Terminé'], ['skip', 'Ignoré']].map(([f, l]) => `<button class="tab ${ui.filter === f ? 'on' : ''}" data-act="filter" data-id="${f}">${l}<b>${counts[f]}</b></button>`).join('')}
     <button class="icon-btn" data-act="new" aria-label="Nouvelle quête">+</button>
   </div>
   ${extras.map(x => extraCard(x, k)).join('')}
-  ${list.length ? list.map(h => questCard(h, k)).join('') : extras.length ? '' : `<div class="empty"><span class="e">${empty[0]}</span>${empty[1]}</div>`}`;
+  ${list.length ? list.map(h => questCard(h, k)).join('') : extras.length ? '' : `<div class="empty"><span class="e">${empty[0]}</span>${empty[1]}</div>`}
+  ${ui.filter === 'todo' && abst.length ? `<span class="label section">Abstinences</span>${abst.map(h => abstainCard(h, k)).join('')}` : ''}`;
 }
 
 function extraCard(x, k) {
   const done = entry(k, x.id)?.s === 'done', bonus = x.kind === 'bonus', expired = k !== today();
   const art = QUEST_ART[x.icon];
   const sub = done ? 'Terminée' : bonus ? (expired ? 'Expirée' : 'Facultative · disparaît ce soir')
-    : expired ? `Non faite · −${x.pen} XP` : `Pour « ${esc(x.for)} » ratée hier · −${x.pen} XP si non faite ce soir`;
+    : expired ? `Non faite · −${x.pen} XP` : `${esc(x.why || `« ${x.for} » ratée hier`)} · −${x.pen} XP si non faite ce soir`;
   return `
   <article class="quest extra ${x.kind} ${done ? 'done' : ''} ${art ? 'art' : ''}" style="--c:${bonus ? 'var(--gold)' : 'var(--danger)'}${art ? `;--img:url(assets/quests/${art[0]}.webp);--y:${art[1]}%` : ''}">
     ${art ? '' : `<div class="q-ico">${esc(x.icon)}</div>`}
@@ -400,26 +475,37 @@ function extraCard(x, k) {
 }
 
 function questCard(h, k) {
-  const e = entry(k, h.id), a = ATTRS[h.attr], st = habitStreak(h, k);
+  const e = entry(k, h.id), a = ATTRS[h.attr], type = typeOf(h);
   const done = e?.s === 'done', skipped = e?.s === 'skip';
   const n = done ? h.target : e?.n || 0;
-  const art = QUEST_ART[h.icon];
+  const art = QUEST_ART[h.icon], c = campaignOf(h);
+  const running = state.timer?.kind === 'quest' && state.timer.id === h.id;
+  const st = type === 'weekly' ? weekStreak(h, k) : habitStreak(h, k);
+  const late = type === 'once' && !done && h.due && k > h.due;
+  const chips = [
+    c ? `<span class="chip title">🗺️ Étape ${campStep(c, h) + 1} · ${campCount(h)} / ${CAMP[c.tpl].steps[campStep(c, h)].need}</span>` : '',
+    st ? `<span class="chip">🔥 ${st} ${type === 'weekly' ? 'sem.' : 'j'}</span>` : '',
+    `<span class="chip xp">+${late ? Math.round(h.xp / 2) : h.xp} XP</span>`,
+    `<span class="chip attr">${a.label}</span>`,
+    type === 'weekly' ? `<span class="chip">📅 ${weekDone(h, k)} / ${h.perWeek} cette semaine</span>` : '',
+    type === 'once' && !done ? `<span class="chip ${late ? 'bad' : ''}">${late ? `⚠ En retard de ${diffDays(k, h.due)} j` : h.due === k ? '📌 Dernier jour' : `📌 Avant le ${fmtD(h.due)}`}</span>` : '',
+    h.before ? `<span class="chip">⏰ Avant ${fmtH(h.before)} : +${BEFORE_BONUS} %</span>` : '',
+    h.prog ? `<span class="chip">📈 +${h.prog}${h.timer ? ' min' : ''} / sem.</span>` : '',
+  ].join('');
   return `
   <article class="quest ${done ? 'done' : ''} ${art ? 'art' : ''}" style="--c:${a.color}${art ? `;--img:url(assets/quests/${art[0]}.webp);--y:${art[1]}%` : ''}">
     ${art ? '' : `<div class="q-ico">${esc(h.icon)}</div>`}
     <button class="q-body" data-act="menu" data-id="${h.id}">
-      <div class="q-top">
-        ${st ? `<span class="chip">🔥 ${st} j</span>` : ''}
-        <span class="chip xp">+${h.xp} XP</span>
-        <span class="chip attr">${a.label}</span>
-      </div>
+      <div class="q-top">${chips}</div>
       <h3>${esc(h.name)}</h3>
-      ${h.target ? `<p>${n} / ${h.target} ${esc(h.unit || '')}</p><div class="bar"><i style="width:${(n / h.target) * 100}%"></i></div>` : h.note ? `<p>${esc(h.note)}</p>` : ''}
+      ${h.target ? `<p>${n} / ${h.target} ${esc(h.unit || '')}</p><div class="bar"><i style="width:${(n / h.target) * 100}%"></i></div>`
+        : h.timer ? `<p>⏱️ ${h.timer} min${running ? ' · minuteur en cours' : ''}</p>` : h.note ? `<p>${esc(h.note)}</p>` : ''}
     </button>
     <div class="q-actions">
       ${skipped ? `<button class="plus" style="padding:0 10px" data-act="unskip" data-id="${h.id}">Reprendre</button>` : `
       <button class="check ${done ? 'on' : ''}" data-act="toggle" data-id="${h.id}" aria-label="${done ? 'Annuler' : 'Terminer'} ${esc(h.name)}">✓</button>
-      ${h.target && !done ? `<button class="plus" data-act="inc" data-id="${h.id}">+${stepOf(h)}</button>` : ''}`}
+      ${h.target && !done ? `<button class="plus" data-act="inc" data-id="${h.id}">+${stepOf(h)}</button>` : ''}
+      ${h.timer && !done && k === today() ? `<button class="plus" data-act="startQ" data-id="${h.id}" ${state.timer ? 'disabled' : ''}>${running ? '⏳' : `▶ ${h.timer}′`}</button>` : ''}`}
     </div>
   </article>`;
 }
@@ -522,7 +608,7 @@ function viewAch() {
 }
 
 function viewProfile(s) {
-  const p = state.profile, active = state.habits.filter(h => !h.archivedAt);
+  const p = state.profile, active = state.habits.filter(h => !h.archivedAt && !(typeOf(h) === 'once' && h.doneAt));
   return `
   <h1 class="page-title">Profil</h1>
   <div class="card frame ${frameOf(s)}">
@@ -535,7 +621,7 @@ function viewProfile(s) {
   </div>
   <div class="card">
     <div class="row between" style="margin-bottom:8px"><span class="label">Mes quêtes · ${active.length}</span><button class="chip" data-act="new">+ Ajouter</button></div>
-    ${active.length ? active.map(h => `<button class="list-item" data-act="edit" data-id="${h.id}"><span style="font-size:22px">${esc(h.icon)}</span><span class="t">${esc(h.name)}<br><span class="muted small">${ATTRS[h.attr].label} · +${h.xp} XP · ${h.days.length === 7 ? 'tous les jours' : DAY_ORDER.filter(d => h.days.includes(d)).map(d => DAYS[d]).join(' ')}</span></span><span class="muted">›</span></button>`).join('') : '<p class="muted small">Aucune quête active.</p>'}
+    ${active.length ? active.map(h => `<button class="list-item" data-act="edit" data-id="${h.id}"><span style="font-size:22px">${esc(h.icon)}</span><span class="t">${esc(h.name)}<br><span class="muted small">${habitDesc(h)}</span></span><span class="muted">›</span></button>`).join('') : '<p class="muted small">Aucune quête active.</p>'}
   </div>
   <div class="card">
     <span class="label">Données</span>
@@ -569,24 +655,45 @@ function onboarding() {
   </form>`);
 }
 
-function habitForm(id) {
-  const h = id ? habit(id) : { name: '', note: '', icon: '⭐', attr: 'discipline', xp: 20, days: [0, 1, 2, 3, 4, 5, 6], target: '', unit: '' };
+function habitForm(id, type) {
+  const h = id ? habit(id) : { type, name: '', note: '', icon: { abstain: '🚭', once: '🎯' }[type] || '⭐', attr: 'discipline', xp: 20, days: [0, 1, 2, 3, 4, 5, 6],
+    target: '', unit: '', timer: '', prog: '', before: '', perWeek: 3, due: addDays(today(), 7), since: today() };
+  type = typeOf(h);
   const emojis = EMOJIS.includes(h.icon) ? EMOJIS : [h.icon, ...EMOJIS];
+  const title = id ? { abstain: 'Modifier l\'abstinence' }[type] || 'Modifier la quête'
+    : { daily: 'Nouvelle quête quotidienne', weekly: 'Nouvelle quête hebdomadaire', abstain: 'Nouvelle abstinence', once: 'Nouvelle quête unique' }[type];
+  const ph = { daily: 'Courir 5 km', weekly: 'Faire du sport', abstain: 'Sans tabac', once: 'Prendre rendez-vous chez le dentiste' }[type];
+  const camp = !!h.camp;
   openSheet(`
-  <form data-form="habit" data-id="${id || ''}">
-    <h2>${id ? 'Modifier la quête' : 'Nouvelle quête'}</h2>
-    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(h.name)}" placeholder="Courir 5 km" autocomplete="off"></label>
-    <label class="field"><span class="label">Détail (optionnel)</span><input class="input" name="note" maxlength="60" value="${esc(h.note)}" placeholder="16 h · allure tranquille" autocomplete="off"></label>
+  <form data-form="habit" data-id="${id || ''}" data-type="${type}">
+    <h2>${title}</h2>
+    ${camp ? '<p class="muted small" style="margin-top:4px">Quête de campagne : jours, objectif et options sont fixés par la campagne.</p>' : ''}
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(h.name)}" placeholder="${ph}" autocomplete="off"></label>
+    <label class="field"><span class="label">Détail (optionnel)</span><input class="input" name="note" maxlength="60" value="${esc(h.note)}" autocomplete="off"></label>
     <div class="field"><span class="label">Icône</span><div class="choices emoji">${emojis.map(e => choice('icon', e, e, e === h.icon)).join('')}</div></div>
     <div class="field"><span class="label">Attribut renforcé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${a.icon} ${a.label}`, k === h.attr)).join('')}</div></div>
-    <div class="field"><span class="label">Difficulté</span><div class="choices">${Object.entries(DIFF).map(([xp, l]) => choice('xp', xp, `${l} · ${xp} XP`, +xp === h.xp)).join('')}</div></div>
-    <div class="field"><span class="label">Jours</span><div class="choices">${DAY_ORDER.map(d => choice('days', d, DAYS[d], h.days.includes(d), 'checkbox')).join('')}</div></div>
+    ${type !== 'abstain' && !camp ? `<div class="field"><span class="label">Difficulté</span><div class="choices">${Object.entries(DIFF).map(([xp, l]) => choice('xp', xp, `${l} · ${xp} XP`, +xp === h.xp)).join('')}</div></div>` : ''}
+    ${type === 'daily' && !camp ? `<div class="field"><span class="label">Jours</span><div class="choices">${DAY_ORDER.map(d => choice('days', d, DAYS[d], h.days.includes(d), 'checkbox')).join('')}</div></div>` : ''}
+    ${type === 'weekly' ? `<div class="field"><span class="label">Combien de fois par semaine</span><div class="choices">${[1, 2, 3, 4, 5, 6].map(n => choice('perWeek', n, `${n}×`, n === h.perWeek)).join('')}</div>
+      <p class="muted small" style="margin-top:8px">La quête reste visible chaque jour jusqu'à ce que le quota soit atteint. Si la semaine se termine sans, un rattrapage tombe le lundi.</p></div>` : ''}
+    ${type === 'once' ? `<label class="field"><span class="label">Date limite</span><input class="input" type="date" name="due" required value="${h.due}"></label>
+      <p class="muted small" style="margin-top:8px">Après la date limite, la quête ne rapporte plus que la moitié de l'XP. Une fois faite, elle disparaît.</p>` : ''}
+    ${type === 'abstain' ? `<label class="field"><span class="label">Sans écart depuis le</span><input class="input" type="date" name="since" required max="${today()}" value="${h.since}"></label>
+      <p class="muted small" style="margin-top:8px">Réussie par défaut : tu ne signales que les écarts. Paliers : ${ABST_STEPS.map(([m, x]) => `${m} j +${x} XP`).join(' · ')}. Un écart remet le compteur à zéro et déclenche un rattrapage le lendemain.</p>` : ''}
+    ${(type === 'daily' || type === 'weekly') && !camp ? `
+    <div class="field"><span class="label">Options (facultatives)</span></div>
     <div class="two">
-      <label class="field"><span class="label">Objectif chiffré</span><input class="input" name="target" type="number" min="2" max="999" value="${h.target || ''}" placeholder="ex. 20"></label>
-      <label class="field"><span class="label">Unité</span><input class="input" name="unit" maxlength="12" value="${esc(h.unit)}" placeholder="pages"></label>
+      <label class="field"><span class="label">Objectif chiffré</span><input class="input" name="target" type="number" min="2" max="9999" value="${h.target || ''}" placeholder="ex. 20"></label>
+      <label class="field"><span class="label">Unité</span><input class="input" name="unit" maxlength="12" value="${esc(h.unit)}" placeholder="pompes"></label>
     </div>
+    <div class="two">
+      <label class="field"><span class="label">Minuteur (min)</span><input class="input" name="timer" type="number" min="1" max="180" value="${h.timer || ''}" placeholder="ex. 10"></label>
+      <label class="field"><span class="label">Bonus si fait avant</span><input class="input" name="before" type="time" value="${h.before || ''}"></label>
+    </div>
+    <label class="field"><span class="label">Progression chaque semaine réussie</span><input class="input" name="prog" type="number" min="1" max="100" value="${h.prog || ''}" placeholder="ex. 2 (vide : objectif fixe)"></label>
+    <p class="muted small" style="margin-top:8px">Objectif chiffré ou minuteur, pas les deux. Le minuteur valide la quête à la fin. La progression relève l'objectif (ou la durée) chaque semaine où tu réussis au moins 5 jours sur 7${type === 'weekly' ? ' (ici : le quota)' : ''}. Bonus horaire : +${BEFORE_BONUS} % d'XP si tu valides avant l'heure.</p>` : ''}
     <div class="actions">
-      ${id ? '<button type="button" class="btn danger" data-act="delete" data-id="' + id + '">Supprimer</button>' : '<button type="button" class="btn" data-act="close">Annuler</button>'}
+      ${id ? `<button type="button" class="btn danger" data-act="delete" data-id="${id}">Supprimer</button>` : '<button type="button" class="btn" data-act="new">Retour</button>'}
       <button class="btn primary">Enregistrer</button>
     </div>
   </form>`);
@@ -596,10 +703,10 @@ function questMenu(id) {
   const h = habit(id), st = entry(ui.date, id)?.s;
   openSheet(`
     <h2>${esc(h.icon)} ${esc(h.name)}</h2>
-    <p class="muted small" style="margin-top:4px">${ATTRS[h.attr].label} · +${h.xp} XP · série de ${habitStreak(h, ui.date)} j</p>
+    <p class="muted small" style="margin-top:4px">${habitDesc(h)}${typeOf(h) === 'weekly' ? ` · série de ${weekStreak(h, ui.date)} sem.` : typeOf(h) === 'daily' ? ` · série de ${habitStreak(h, ui.date)} j` : ''}</p>
     <div class="btn-col" style="margin-top:18px">
       <button class="btn" data-act="edit" data-id="${id}">✏️ Modifier</button>
-      ${st === 'skip' ? `<button class="btn" data-act="unskip" data-id="${id}">↩️ Reprendre la quête</button>` : st === 'done' ? '' : `<button class="btn" data-act="skip" data-id="${id}">⏭️ Ignorer pour ce jour</button>`}
+      ${typeOf(h) !== 'daily' ? '' : st === 'skip' ? `<button class="btn" data-act="unskip" data-id="${id}">↩️ Reprendre la quête</button>` : st === 'done' ? '' : `<button class="btn" data-act="skip" data-id="${id}">⏭️ Ignorer pour ce jour</button>`}
       <button class="btn" data-act="close">Fermer</button>
     </div>`);
 }
@@ -623,8 +730,8 @@ const actions = {
   day: id => { const k = addDays(ui.date, +id); if (k >= state.profile.startDate && k <= today()) { ui.date = k; render(); } },
   toggle, inc: increment, xtoggle: toggleExtra,
   menu: questMenu,
-  new: () => habitForm(),
-  edit: habitForm,
+  new: () => newChooser(),
+  edit: id => habitForm(id),
   close: closeSheet,
   skip: id => { closeSheet(); mutate(() => setEntry(ui.date, id, { s: 'skip' })); },
   unskip: id => { closeSheet(); mutate(() => setEntry(ui.date, id, null)); },
@@ -670,17 +777,24 @@ document.addEventListener('submit', e => {
     state.habits = fd.getAll('sugg').map(i => ({ id: uid(), days: [0, 1, 2, 3, 4, 5, 6], createdAt: t, ...SUGGESTIONS[i] }));
     closeSheet(); save(); render();
   } else if (form.dataset.form === 'habit') {
-    const days = fd.getAll('days').map(Number);
-    if (!days.length) return toast('Choisis au moins un jour');
-    const target = Math.floor(+fd.get('target')) || 0;
-    const data = {
-      name: fd.get('name').trim(), note: fd.get('note').trim(), icon: fd.get('icon') || '⭐', attr: fd.get('attr'), xp: +fd.get('xp'), days,
-      target: target >= 2 ? target : 0, unit: fd.get('unit').trim(),
-    };
+    const id = form.dataset.id, type = form.dataset.type, has = n => !!form.querySelector(`[name="${n}"]`);
+    const data = { name: fd.get('name').trim(), note: fd.get('note').trim(), icon: fd.get('icon') || '⭐', attr: fd.get('attr') };
     if (!data.name) return;
-    const id = form.dataset.id;
-    if (id) Object.assign(habit(id), data);
-    else { state.habits.push({ id: uid(), createdAt: ui.date, ...data }); ui.filter = 'todo'; }
+    if (has('xp')) data.xp = +fd.get('xp');
+    if (has('days')) { data.days = fd.getAll('days').map(Number); if (!data.days.length) return toast('Choisis au moins un jour'); }
+    if (has('perWeek')) data.perWeek = +fd.get('perWeek') || 3;
+    if (has('due')) data.due = fd.get('due') || today();
+    if (has('since')) { const v = fd.get('since') || today(); data.since = v > today() ? today() : v; }
+    if (has('timer')) {
+      const target = Math.floor(+fd.get('target')) || 0, timer = Math.floor(+fd.get('timer')) || 0, prog = Math.floor(+fd.get('prog')) || 0;
+      if (target >= 2 && timer > 0) return toast('Choisis un objectif chiffré ou un minuteur, pas les deux');
+      Object.assign(data, { target: target >= 2 ? target : 0, unit: fd.get('unit').trim(), timer: timer > 0 ? Math.min(timer, 180) : 0, before: fd.get('before') || '', prog: prog > 0 ? prog : 0 });
+      if (data.prog && !data.target && !data.timer) return toast('Une quête progressive a besoin d\'un objectif chiffré ou d\'un minuteur');
+    }
+    let h;
+    if (id) h = Object.assign(habit(id), data);
+    else { h = { id: uid(), type, createdAt: type === 'abstain' ? today() : ui.date, ...data }; state.habits.push(h); ui.filter = 'todo'; }
+    if (h.prog && !h.progWeek) h.progWeek = mondayOf(today());
     closeSheet(); save(); render();
   }
 });
@@ -716,12 +830,12 @@ const monthEnd = k => { const d = parse(k); return dkey(new Date(d.getFullYear()
 
 // Tiré à la première ouverture du mois, à partir des quêtes actives : l'objectif reste ensuite fixe.
 function ensureBoss() {
-  const t = today(), m = t.slice(0, 7), active = state.habits.filter(h => !h.archivedAt);
+  const t = today(), m = t.slice(0, 7), active = state.habits.filter(h => !h.archivedAt && ['daily', 'weekly'].includes(typeOf(h)));
   if (!state.profile || state.bosses[m] || !active.length) return;
   const end = monthEnd(t), days = [];
   for (let k = t; k <= end; k = addDays(k, 1)) days.push(k);
   const rnd = seeded('boss' + m + state.profile.startDate);
-  const occ = h => days.filter(k => h.days.includes(parse(k).getDay())).length;
+  const occ = h => (typeOf(h) === 'weekly' ? Math.round((h.perWeek * days.length) / 7) : days.filter(k => h.days.includes(parse(k).getDay())).length);
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   // Chaque boss vaincu rend le suivant plus exigeant (+5 points d'objectif) et mieux récompensé (+100 XP).
   const tier = Object.entries(state.bosses).filter(([mm, x]) => bossProgress(mm, x) >= x.target).length;
@@ -1166,6 +1280,263 @@ document.addEventListener('input', e => {
   it.sets[j][f] = e.target.value;
   save();
 });
+
+/* ================= types de quêtes : hebdomadaire, abstinence, unique, minuteur, progression, campagnes ================= */
+const fmtD = k => parse(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const fmtH = v => { const [H, M] = v.split(':'); return `${+H} h${M !== '00' ? ' ' + M : ''}`; };
+const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+/* ---------- hebdomadaire ---------- */
+// Nombre de fois où la quête a été faite dans la semaine (lundi → dimanche) qui contient k, en excluant éventuellement un jour.
+function weekDone(h, k, excl) {
+  const m = mondayOf(k);
+  let n = 0;
+  for (let i = 0; i < 7; i++) { const d = addDays(m, i); if (d !== excl && entry(d, h.id)?.s === 'done') n++; }
+  return n;
+}
+// Semaines consécutives où le quota a été atteint ; la semaine en cours ne casse pas la série.
+function weekStreak(h, from = today()) {
+  let n = 0;
+  for (let m = mondayOf(from), i = 0; i < 104 && addDays(m, 6) >= h.createdAt; i++, m = addDays(m, -7)) {
+    if (weekDone(h, m) >= h.perWeek) n++;
+    else if (i > 0) break;
+  }
+  return n;
+}
+
+/* ---------- abstinence ---------- */
+const slipsOf = h => (h.slips || []).slice().sort();
+// Périodes sans écart : [début, fin]. Un écart le jour d clôt la période et en ouvre une nouvelle à d.
+function abstRuns(h) {
+  const t = today(), end = h.archivedAt && h.archivedAt < t ? h.archivedAt : t, starts = [h.since, ...slipsOf(h)];
+  return starts.map((st, i) => [st, starts[i + 1] || end]);
+}
+const abstDays = (h, k = today()) => diffDays(k, [h.since, ...slipsOf(h)].filter(d => d <= k).pop() || h.since);
+// Paliers atteints : [date, jours, xp, début de période]. Seuls ceux atteints après la création de la quête rapportent de l'XP.
+function abstMilestones(h) {
+  const out = [];
+  for (const [st, en] of abstRuns(h)) for (const [m, xp] of ABST_STEPS) { const d = addDays(st, m); if (d <= en && d >= h.createdAt) out.push([d, m, xp, st]); }
+  return out;
+}
+function checkMilestones() {
+  for (const h of state.habits) if (typeOf(h) === 'abstain') for (const [, m, xp, st] of abstMilestones(h)) {
+    const key = `${h.id}:${st}:${m}`;
+    if (!state.seen[key]) { state.seen[key] = 1; save(); toast(`🏅 ${h.name} : ${m} jours sans écart ! +${xp} XP`, true); }
+  }
+}
+
+function abstainCard(h, k) {
+  const slipped = slipsOf(h).includes(k), days = abstDays(h, k), next = ABST_STEPS.find(([m]) => days < m), a = ATTRS[h.attr];
+  return `
+  <article class="quest abstain" style="--c:${a.color}">
+    <div class="q-ico">${esc(h.icon)}</div>
+    <button class="q-body" data-act="edit" data-id="${h.id}">
+      <div class="q-top"><span class="chip title">🚫 Abstinence</span><span class="chip attr">${a.label}</span></div>
+      <h3>${esc(h.name)}</h3>
+      <p>${slipped ? 'Écart signalé ce jour : le compteur repart de zéro.' : `<b class="abst-n">${days}</b> jour${days > 1 ? 's' : ''} sans écart`}${next ? ` · palier ${next[0]} j (+${next[1]} XP) dans ${next[0] - days} j` : ' · tous les paliers atteints'}</p>
+      ${next ? `<div class="bar"><i style="width:${(days / next[0]) * 100}%"></i></div>` : ''}
+    </button>
+    <div class="q-actions">${slipped ? `<button class="plus" style="padding:0 10px" data-act="unslip" data-id="${h.id}">Annuler l'écart</button>`
+      : `<button class="plus bad-t" style="padding:0 10px" data-act="slip" data-id="${h.id}">J'ai craqué</button>`}</div>
+  </article>`;
+}
+
+/* ---------- progression automatique ---------- */
+// Chaque nouvelle semaine : si la semaine passée est réussie (5 jours sur 7 prévus, ou le quota hebdomadaire), l'objectif monte.
+function ensureProgress() {
+  const mon = mondayOf(today()), last = addDays(mon, -7);
+  let changed = false;
+  for (const h of state.habits) {
+    if (!h.prog || h.archivedAt || h.progWeek === mon) continue;
+    const first = !h.progWeek;
+    h.progWeek = mon; changed = true;
+    if (first) continue;
+    let ok;
+    if (typeOf(h) === 'weekly') ok = weekDone(h, last) >= h.perWeek;
+    else {
+      let due = 0, done = 0;
+      for (let i = 0; i < 7; i++) { const d = addDays(last, i); if (dueOn(h, d)) { due++; if (entry(d, h.id)?.s === 'done') done++; } }
+      ok = due > 0 && done >= Math.ceil((due * 5) / 7);
+    }
+    if (!ok) continue;
+    if (h.timer) h.timer = Math.min(180, h.timer + h.prog); else h.target += h.prog;
+    toast(`📈 ${h.name} : objectif relevé à ${h.timer ? `${h.timer} min` : `${h.target} ${h.unit || ''}`}`, true);
+  }
+  if (changed) save();
+}
+
+/* ---------- minuteur de quête et mode concentration ---------- */
+const focusCount = k => Object.keys(state.log[k] || {}).filter(id => id.startsWith('focus')).length;
+function startTimer(t) {
+  if (state.timer) return toast('Un minuteur est déjà en cours');
+  state.timer = { ...t, k: today(), end: Date.now() + t.min * 60000 };
+  save(); render();
+}
+// Le minuteur se base sur l'heure de fin : rouvrir l'app après la fin valide quand même la quête.
+function tickTimer() {
+  const el = $('qtimer'), t = state.timer;
+  if (!el) return;
+  if (!t) { el.hidden = true; return; }
+  const left = Math.ceil((t.end - Date.now()) / 1000);
+  if (left > 0) {
+    el.hidden = false;
+    $('qtimer-l').textContent = t.label;
+    $('qtimer-t').textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+    return;
+  }
+  state.timer = null;
+  el.hidden = true;
+  try { navigator.vibrate?.([300, 100, 300]); } catch (e) { /* vibration indisponible */ }
+  if (t.kind === 'focus') {
+    return mutate(() => {
+      const e = { s: 'done', xp: withTitle(FOCUS_XP, t.k), attr: t.attr, t: Date.now(), focus: 1 };
+      setEntry(t.k, `focus${focusCount(t.k) + 1}`, e); gainToast(e, 'Bloc de concentration terminé');
+    });
+  }
+  const h = habit(t.id);
+  if (!h) return save();
+  mutate(() => { if (entry(t.k, h.id)?.s !== 'done') markDone(h, t.k); else toast('⏱️ Minuteur terminé'); });
+}
+setInterval(tickTimer, 500);
+
+function focusSheet() {
+  if (state.timer) return toast('Un minuteur est déjà en cours');
+  if (focusCount(today()) >= FOCUS_MAX) return toast(`Limite de ${FOCUS_MAX} blocs par jour atteinte`);
+  openSheet(`
+  <form data-form="focus">
+    <h2>🎯 Mode concentration</h2>
+    <p class="muted small" style="margin-top:4px">${FOCUS_MIN} min sans distraction, téléphone posé. Chaque bloc terminé rapporte +${FOCUS_XP} XP (${FOCUS_MAX} blocs max par jour).</p>
+    <div class="field"><span class="label">Attribut travaillé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${a.icon} ${a.label}`, k === 'discipline')).join('')}</div></div>
+    <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">Lancer ${FOCUS_MIN} min</button></div>
+  </form>`);
+}
+
+/* ---------- campagnes ---------- */
+const campaignOf = h => h.camp && state.campaigns.find(c => c.id === h.camp);
+const campCount = h => Object.values(state.log).filter(d => d[h.id]?.s === 'done').length;
+const campStep = (c, h) => (c.hid === h.id ? c.step : c.step - 1);
+
+function campHabit(c, i, from) {
+  const t = CAMP[c.tpl], st = t.steps[i];
+  const h = { id: uid(), type: 'daily', name: st.name, note: '', icon: t.icon, attr: t.attr, xp: t.xp, days: t.days, createdAt: from, camp: c.id,
+    target: st.target || 0, unit: st.unit || '', timer: st.timer || 0, before: st.before || '' };
+  state.habits.push(h);
+  Object.assign(c, { hid: h.id, step: i });
+}
+// Appelé à chaque quête de campagne terminée : l'étape suivante se débloque le lendemain.
+function campAdvance(h) {
+  const c = campaignOf(h);
+  if (!c || c.hid !== h.id || c.doneAt || c.abandonedAt) return;
+  const t = CAMP[c.tpl];
+  if (campCount(h) < t.steps[c.step].need) return;
+  const from = addDays(today(), 1);
+  h.archivedAt = from; c.prevHid = h.id;
+  if (c.step + 1 < t.steps.length) { campHabit(c, c.step + 1, from); toast(`🗺️ ${t.name} : étape ${c.step + 1} débloquée demain`, true); }
+  else { c.doneAt = today(); toast(`🏁 Campagne « ${t.name} » terminée ! +${t.reward} XP`, true); }
+}
+// Si la quête qui avait fait avancer la campagne est décochée, on revient en arrière tant que l'étape suivante n'a pas commencé.
+function campRollback(h) {
+  const c = campaignOf(h);
+  if (!c || c.prevHid !== h.id || campCount(h) >= CAMP[c.tpl].steps[campStep(c, h)].need) return;
+  if (c.doneAt) delete c.doneAt;
+  else {
+    const next = habit(c.hid);
+    if (!next || Object.values(state.log).some(d => d[next.id])) return;
+    state.habits = state.habits.filter(x => x !== next);
+    Object.assign(c, { hid: h.id, step: c.step - 1 });
+  }
+  delete h.archivedAt; delete c.prevHid;
+}
+
+function campCards() {
+  return state.campaigns.filter(c => !c.doneAt && !c.abandonedAt).map(c => {
+    const t = CAMP[c.tpl], h = habit(c.hid), st = t.steps[c.step], n = h ? campCount(h) : 0, pending = h && h.createdAt > today();
+    return `
+  <button class="card camp-mini" data-act="campaigns">
+    <div class="row between"><span class="label">🗺️ Campagne · ${t.name}</span><span class="chip">Étape ${c.step + 1} / ${t.steps.length}</span></div>
+    <div class="muted small" style="margin:6px 0 8px">${esc(st.name)} · ${pending ? 'débloquée demain' : `${n} / ${st.need}`} · +${t.reward} XP à la fin</div>
+    <div class="bar"><i style="width:${((c.step + (pending ? 0 : n / st.need)) / t.steps.length) * 100}%"></i></div>
+  </button>`;
+  }).join('');
+}
+
+function campaignSheet() {
+  openSheet(`
+    <h2>🗺️ Campagnes</h2>
+    <p class="muted small" style="margin-top:4px">Une progression guidée : chaque étape se débloque quand la précédente est réussie le nombre de fois indiqué. Grosse récompense à la fin.</p>
+    ${Object.entries(CAMP).map(([id, t]) => {
+      const c = state.campaigns.find(x => x.tpl === id && !x.doneAt && !x.abandonedAt), won = state.campaigns.filter(x => x.tpl === id && x.doneAt).length;
+      return `
+    <div class="card">
+      <div class="row between"><b class="boss-name" style="margin:0">${t.icon} ${t.name}</b><span class="chip xp">+${t.reward} XP</span></div>
+      <p class="muted small" style="margin:4px 0 8px">${t.desc}</p>
+      <ol class="steps">${t.steps.map((s, i) => `<li class="${c && i < c.step ? 'ok' : c && i === c.step ? 'cur' : ''}">${esc(s.name)} <span class="muted">×${s.need}</span></li>`).join('')}</ol>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${c ? `<span class="chip title">En cours · étape ${c.step + 1} / ${t.steps.length}</span><button class="chip bad-t" data-act="abandonCamp" data-id="${c.id}">Abandonner</button>`
+        : `<button class="btn primary" style="padding:9px 12px" data-act="startCamp" data-id="${id}">${won ? 'Relancer' : 'Lancer'}</button>`}${won ? `<span class="chip good">✓ Terminée ×${won}</span>` : ''}</div>
+    </div>`;
+    }).join('')}
+    <div class="actions"><button class="btn" data-act="close">Fermer</button></div>`);
+}
+
+/* ---------- création ---------- */
+function newChooser() {
+  const opt = (act, id, icon, t, d) => `<button class="list-item" data-act="${act}" data-id="${id}"><span style="font-size:24px">${icon}</span><span class="t">${t}<br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`;
+  openSheet(`
+    <h2>Nouvelle quête</h2>
+    <div style="margin-top:8px">
+      ${opt('newType', 'daily', '🔁', 'Quête quotidienne', 'Certains jours de la semaine. Options : objectif, minuteur, progression, bonus horaire')}
+      ${opt('newType', 'weekly', '📅', 'Quête hebdomadaire', 'X fois par semaine, les jours que tu veux')}
+      ${opt('newType', 'abstain', '🚫', 'Abstinence', 'Arrêter quelque chose : tu ne signales que les écarts')}
+      ${opt('newType', 'once', '📌', 'Quête unique', 'Une tâche ponctuelle avec une date limite')}
+      ${opt('campaigns', '', '🗺️', 'Campagne', 'Une progression guidée sur plusieurs semaines')}
+    </div>
+    <div class="actions"><button class="btn" data-act="close">Annuler</button></div>`);
+}
+
+function habitDesc(h) {
+  const t = typeOf(h), a = ATTRS[h.attr].label;
+  if (t === 'abstain') return `${a} · abstinence · ${abstDays(h)} j sans écart`;
+  const base = `${a} · +${h.xp} XP · `;
+  if (t === 'once') return `${base}unique, avant le ${fmtD(h.due)}`;
+  const when = t === 'weekly' ? `${h.perWeek}× par semaine` : h.days.length === 7 ? 'tous les jours' : DAY_ORDER.filter(d => h.days.includes(d)).map(d => DAYS[d]).join(' ');
+  return base + when + (h.timer ? ` · ⏱️ ${h.timer} min` : '') + (h.prog ? ' · 📈' : '') + (h.before ? ` · ⏰ ${fmtH(h.before)}` : '') + (h.camp ? ' · 🗺️' : '');
+}
+
+Object.assign(actions, {
+  newType: type => habitForm(null, type),
+  campaigns: campaignSheet,
+  startCamp: id => {
+    const c = { id: uid(), tpl: id, startedAt: today() };
+    state.campaigns.push(c); campHabit(c, 0, today());
+    ui.date = today(); ui.filter = 'todo';
+    save(); render(); campaignSheet(); toast(`🗺️ Campagne « ${CAMP[id].name} » lancée`, true);
+  },
+  abandonCamp: id => {
+    const c = state.campaigns.find(x => x.id === id), h = habit(c.hid), t = today();
+    if (!confirm(`Abandonner la campagne « ${CAMP[c.tpl].name} » ? L'XP déjà gagné est conservé.`)) return;
+    if (h) { if (h.createdAt > t || (h.createdAt === t && !entry(t, h.id))) state.habits = state.habits.filter(x => x !== h); else h.archivedAt = entry(t, h.id)?.s === 'done' ? addDays(t, 1) : t; }
+    c.abandonedAt = t;
+    save(); render(); campaignSheet();
+  },
+  slip: id => {
+    const h = habit(id);
+    if (!confirm(`Signaler un écart pour « ${h.name} » ? Le compteur repart de zéro et une quête de rattrapage tombera le lendemain.`)) return;
+    mutate(() => { h.slips = [...(h.slips || []), ui.date]; });
+  },
+  unslip: id => { const h = habit(id); mutate(() => { h.slips = (h.slips || []).filter(d => d !== ui.date); }); },
+  startQ: id => { const h = habit(id); if (ui.date === today()) startTimer({ kind: 'quest', id, min: h.timer, label: h.name }); },
+  focus: focusSheet,
+  stopTimer: () => { if (!confirm('Arrêter le minuteur ? Rien ne sera validé.')) return; state.timer = null; save(); render(); },
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.dataset.form !== 'focus') return;
+  const attr = new FormData(e.target).get('attr') || 'discipline';
+  closeSheet();
+  startTimer({ kind: 'focus', attr, min: FOCUS_MIN, label: '🎯 Concentration' });
+});
+
+document.body.insertAdjacentHTML('beforeend', '<div id="qtimer" class="rest qtimer" hidden><span class="label" id="qtimer-l"></span><b id="qtimer-t">0:00</b><button class="chip" data-act="stopTimer">Arrêter</button></div>');
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();

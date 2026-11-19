@@ -1,6 +1,6 @@
 # Ascension — Prompts des images
 
-52 images à générer. Version PDF : `prompts-images.pdf`.
+57 images à générer. Version PDF : `prompts-images.pdf`.
 
 ## A. Cartes de quêtes
 
@@ -312,6 +312,46 @@ Fichier : `assets/achievements/l100.webp`
 
 ```
 A crowned hero silhouette standing on a cliff before a vast glowing galaxy and shooting stars. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B19 — Régulier
+
+Fichier : `assets/achievements/weekly.webp`
+
+```
+A lighthouse keeper lighting the great lamp at dusk, a steady beam sweeping over a calm sea. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B20 — Volonté de fer
+
+Fichier : `assets/achievements/abst30.webp`
+
+```
+A hero breaking heavy iron chains at dawn on a cliff edge, glowing fragments flying. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B21 — Explorateur
+
+Fichier : `assets/achievements/camp.webp`
+
+```
+A hero holding an old map at a mountain crossroads, a long winding path leading to a distant castle. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B22 — Concentré
+
+Fichier : `assets/achievements/focus.webp`
+
+```
+A hero working at a desk inside a calm glowing bubble while a storm rages outside the window. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B23 — Efficace
+
+Fichier : `assets/achievements/once10.webp`
+
+```
+A hero slicing through a swirl of floating paper scrolls with one swift sword strike. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
 ## C. Emblèmes de rang
