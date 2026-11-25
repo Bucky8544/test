@@ -42,29 +42,60 @@ const rankIcon = (r, cls = 'medal-img') => (RANK_ART.has(rankKey(r)) ? `<img cla
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 // Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
 const CATCHUP = {
-  corps: [['🏃', '15 min de sport en plus'], ['💪', '30 squats'], ['🏃', 'Marche rapide de 20 min']],
-  esprit: [['🧘', '5 min de respiration'], ['✍️', 'Écrire 5 lignes sur ta journée'], ['🧘', 'Méditation de 10 min en plus']],
+  corps: [['🏃', '15 min de sport en plus'], ['💪', '30 squats'], ['💧', 'Boire 1 L d\'eau d\'ici ce soir']],
+  esprit: [['🧘', '5 min de respiration'], ['✍️', 'Écrire 5 lignes sur ta journée'], ['🛏️', 'Coucher 30 min plus tôt ce soir']],
   discipline: [['🧹', 'Ranger pendant 10 min'], ['🚿', 'Finir ta douche à l\'eau froide'], ['🎯', 'Préparer ta journée de demain']],
-  savoir: [['📚', 'Lire 10 pages en plus'], ['🌍', 'Apprendre 5 mots nouveaux'], ['📚', 'Lire un article de fond']],
+  savoir: [['📚', 'Lire 10 pages en plus'], ['🌍', 'Apprendre 5 mots nouveaux'], ['💻', '15 min d\'un cours en ligne']],
   social: [['🤝', 'Écrire à un proche'], ['🤝', 'Remercier quelqu\'un'], ['🤝', 'Appeler un ami 5 min']],
 };
 // Quêtes bonus aléatoires : [icône, nom, attribut]
 const BONUS = [
-  ['💪', '50 pompes dans la journée', 'corps'], ['🏃', 'Marche de 30 min sans téléphone', 'esprit'], ['📚', 'Lire 15 pages de plus', 'savoir'],
-  ['🤝', 'Appeler un proche', 'social'], ['🧹', 'Ranger une pièce à fond', 'discipline'], ['🥗', 'Aucun sucre ajouté aujourd\'hui', 'discipline'],
-  ['🌍', 'Apprendre 10 mots d\'une langue', 'savoir'], ['✍️', 'Écrire 3 gratitudes', 'esprit'], ['🧘', '15 min d\'étirements', 'corps'],
-  ['🎯', '1 h de travail sans distraction', 'discipline'], ['🥗', 'Cuisiner un repas maison', 'corps'], ['🤝', 'Faire un compliment sincère', 'social'],
-  ['🏃', '10 000 pas dans la journée', 'corps'], ['💪', '100 squats répartis dans la journée', 'corps'], ['🏃', 'Prendre les escaliers toute la journée', 'corps'],
-  ['💪', '3 min de gainage au total', 'corps'], ['💧', 'Boire 3 L d\'eau', 'corps'], ['🛏️', 'Au lit avant 22 h 30', 'corps'],
-  ['🧘', '10 min de méditation en plus', 'esprit'], ['🧘', '20 min dehors sans écouteurs', 'esprit'], ['✍️', 'Écrire une page de journal', 'esprit'],
-  ['📵', 'Une soirée sans réseaux sociaux', 'esprit'], ['✍️', 'Noter 3 choses réussies aujourd\'hui', 'esprit'], ['🧘', '5 min de respiration au réveil', 'esprit'],
-  ['🚿', 'Douche froide de 2 min', 'discipline'], ['📵', 'Pas de téléphone la première heure', 'discipline'], ['🧹', 'Vider et trier ta boîte mail', 'discipline'],
-  ['🎯', 'Finir une tâche repoussée depuis longtemps', 'discipline'], ['⏰', 'Préparer tes affaires pour demain', 'discipline'], ['💰', 'Faire le point sur tes dépenses de la semaine', 'discipline'],
-  ['📚', 'Lire 30 min d\'affilée', 'savoir'], ['💻', 'Suivre 20 min d\'un cours en ligne', 'savoir'], ['🌍', 'Regarder une vidéo dans une langue étrangère', 'savoir'],
-  ['📚', 'Écouter un podcast instructif', 'savoir'], ['✍️', 'Résumer ce que tu as appris aujourd\'hui', 'savoir'], ['🎸', 'Pratiquer 20 min une compétence créative', 'savoir'],
-  ['🤝', 'Envoyer un message à quelqu\'un perdu de vue', 'social'], ['🤝', 'Rendre un service sans qu\'on te le demande', 'social'], ['🤝', 'Proposer une sortie à un ami', 'social'],
-  ['🤝', 'Un repas sans téléphone avec quelqu\'un', 'social'], ['🤝', 'Discuter 5 min avec un inconnu ou un voisin', 'social'], ['🤝', 'Dire merci à trois personnes', 'social'],
+  ['💪', '100 squats répartis dans la journée', 'corps'], ['🏃', '10 000 pas dans la journée', 'corps'], ['💧', 'Boire 3 L d\'eau', 'corps'], ['🛏️', 'Au lit avant 22 h 30', 'corps'],
+  ['🏃', 'Marche de 30 min sans téléphone', 'esprit'], ['✍️', 'Écrire une page de journal', 'esprit'], ['📵', 'Une soirée sans réseaux sociaux', 'esprit'], ['🧘', '20 min dehors sans écouteurs', 'esprit'],
+  ['🚿', 'Douche froide de 2 min', 'discipline'], ['🎯', 'Finir une tâche repoussée depuis longtemps', 'discipline'], ['🧹', 'Vider et trier ta boîte mail', 'discipline'], ['💰', 'Faire le point sur tes dépenses', 'discipline'],
+  ['📚', 'Lire 30 min d\'affilée', 'savoir'], ['🌍', 'Regarder une vidéo dans une langue étrangère', 'savoir'], ['🎸', 'Jouer 30 min de musique', 'savoir'], ['💻', 'Suivre 20 min d\'un cours en ligne', 'savoir'],
+  ['🤝', 'Envoyer un message à quelqu\'un perdu de vue', 'social'], ['🤝', 'Proposer une sortie à un ami', 'social'], ['🥗', 'Partager un repas sans téléphone', 'social'], ['⭐', 'Rendre un service sans qu\'on te le demande', 'social'],
 ];
+// Banque de quêtes prêtes à ajouter, toutes sur des icônes illustrées.
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const QUEST_BANK = [
+  // quotidiennes
+  { type: 'daily', icon: '⏰', name: 'Se lever à 7 h', note: 'Debout sans snooze', attr: 'discipline', xp: 20, before: '07:15' },
+  { type: 'daily', icon: '🛏️', name: 'Au lit avant 23 h', note: 'Téléphone hors de la chambre', attr: 'corps', xp: 20 },
+  { type: 'daily', icon: '🚿', name: 'Douche froide', note: '30 s d\'eau froide minimum', attr: 'discipline', xp: 20 },
+  { type: 'daily', icon: '💧', name: 'Boire 2 L d\'eau', attr: 'corps', xp: 10, target: 8, unit: 'verres' },
+  { type: 'daily', icon: '🥗', name: 'Manger 5 fruits et légumes', attr: 'corps', xp: 20, target: 5, unit: 'portions' },
+  { type: 'daily', icon: '💪', name: 'Pompes', attr: 'corps', xp: 20, target: 20, unit: 'pompes', prog: 2 },
+  { type: 'daily', icon: '🏃', name: 'Marcher 30 min', attr: 'corps', xp: 20, timer: 30 },
+  { type: 'daily', icon: '🧘', name: 'Méditer', attr: 'esprit', xp: 10, timer: 10, prog: 2 },
+  { type: 'daily', icon: '✍️', name: 'Écrire son journal', note: 'Chaque soir', attr: 'esprit', xp: 10 },
+  { type: 'daily', icon: '✍️', name: 'Noter 3 gratitudes', attr: 'esprit', xp: 10, target: 3, unit: 'gratitudes' },
+  { type: 'daily', icon: '📚', name: 'Lire 20 pages', attr: 'savoir', xp: 20, target: 20, unit: 'pages' },
+  { type: 'daily', icon: '🌍', name: 'Pratiquer une langue', attr: 'savoir', xp: 20, timer: 15 },
+  { type: 'daily', icon: '🎸', name: 'Pratiquer un instrument', attr: 'savoir', xp: 20, timer: 20 },
+  { type: 'daily', icon: '💻', name: '2 h de travail profond', note: 'Notifications coupées', attr: 'discipline', xp: 40, days: [1, 2, 3, 4, 5] },
+  { type: 'daily', icon: '🎯', name: 'Définir les 3 priorités du jour', attr: 'discipline', xp: 10, before: '10:00' },
+  { type: 'daily', icon: '📵', name: 'Pas d\'écran après 22 h', attr: 'discipline', xp: 20 },
+  { type: 'daily', icon: '🧹', name: 'Ranger 10 min', attr: 'discipline', xp: 10, timer: 10 },
+  { type: 'daily', icon: '💰', name: 'Noter ses dépenses', attr: 'discipline', xp: 10 },
+  { type: 'daily', icon: '🤝', name: 'Prendre des nouvelles d\'un proche', attr: 'social', xp: 10 },
+  // hebdomadaires
+  { type: 'weekly', icon: '🏃', name: 'Séance de sport', note: '30 min minimum', attr: 'corps', xp: 40, perWeek: 3 },
+  { type: 'weekly', icon: '💪', name: 'Séance de musculation', attr: 'corps', xp: 40, perWeek: 2 },
+  { type: 'weekly', icon: '🏃', name: 'Courir 5 km', attr: 'corps', xp: 40, perWeek: 1 },
+  { type: 'weekly', icon: '🥗', name: 'Cuisiner un repas maison', attr: 'corps', xp: 20, perWeek: 4 },
+  { type: 'weekly', icon: '💻', name: '1 h de formation en ligne', attr: 'savoir', xp: 40, perWeek: 2 },
+  { type: 'weekly', icon: '🤝', name: 'Voir un ami', attr: 'social', xp: 20, perWeek: 1 },
+  { type: 'weekly', icon: '🤝', name: 'Appeler la famille', attr: 'social', xp: 10, perWeek: 2 },
+  { type: 'weekly', icon: '🧹', name: 'Grand ménage', attr: 'discipline', xp: 40, perWeek: 1 },
+  { type: 'weekly', icon: '💰', name: 'Bilan du budget', attr: 'discipline', xp: 20, perWeek: 1 },
+  // abstinences
+  { type: 'abstain', icon: '📵', name: 'Sans réseaux sociaux', attr: 'discipline' },
+  { type: 'abstain', icon: '🥗', name: 'Sans sucre ajouté', attr: 'corps' },
+  { type: 'abstain', icon: '💧', name: 'Sans alcool', attr: 'corps' },
+  { type: 'abstain', icon: '💰', name: 'Sans achat impulsif', attr: 'discipline' },
+].map(q => ({ note: '', days: ALL_DAYS, target: 0, unit: '', timer: 0, before: '', prog: 0, ...q }));
+const thumb = icon => (QUEST_ART[icon] ? `<span class="bank-thumb" style="background-image:url(assets/quests/${QUEST_ART[icon][0]}.webp)"></span>` : `<span class="bank-thumb e">${icon}</span>`);
 // Classes de personnage, selon l'attribut dominant.
 const CLASSES = { corps: ['Guerrier', '⚔️'], esprit: ['Moine', '🧘'], discipline: ['Paladin', '🛡️'], savoir: ['Sage', '📜'], social: ['Barde', '🎶'] };
 // Marchands de la boutique : un par semaine, chacun avec son thème.
@@ -1503,11 +1534,28 @@ function campaignSheet() {
 }
 
 /* ---------- création ---------- */
+function bankSheet() {
+  const has = q => state.habits.some(h => !h.archivedAt && h.name === q.name);
+  const group = (type, title) => `<span class="label section">${title}</span>${QUEST_BANK.map((q, i) => q.type !== type ? '' : `
+    <div class="list-item">${thumb(q.icon)}<span class="t">${esc(q.name)}<br><span class="muted small">${habitDesc({ ...q, since: today() })}</span></span>
+      ${has(q) ? '<span class="chip good">✓ Ajoutée</span>' : `<button class="chip" data-act="addBank" data-id="${i}">+ Ajouter</button>`}</div>`).join('')}`;
+  const pool = (title, sub, rows) => `<span class="label section">${title}</span><p class="muted small" style="margin:4px 0">${sub}</p>${rows.map(([icon, name, attr]) => `
+    <div class="list-item">${thumb(icon)}<span class="t">${esc(name)}<br><span class="muted small">${ATTRS[attr].label}</span></span></div>`).join('')}`;
+  openSheet(`
+    <h2>📖 Banque de quêtes</h2>
+    <p class="muted small" style="margin-top:4px">${QUEST_BANK.length} quêtes prêtes à ajouter, modifiables ensuite. En bas, les quêtes qui apparaissent d'elles-mêmes.</p>
+    ${group('daily', '🔁 Quotidiennes')}${group('weekly', '📅 Hebdomadaires')}${group('abstain', '🚫 Abstinences')}
+    ${pool('★ Quêtes bonus', `Environ un jour sur trois, l'une d'elles apparaît au hasard : +${BONUS_XP} XP, facultative.`, BONUS)}
+    ${pool('⚠ Rattrapages', `Une par quête ratée la veille, dans le même attribut : +${CATCHUP_XP} XP, ou −${CATCHUP_PENALTY} XP si non faite.`, Object.entries(CATCHUP).flatMap(([a, l]) => l.map(([i, n]) => [i, n, a]))) }
+    <div class="actions"><button class="btn" data-act="close">Fermer</button></div>`);
+}
+
 function newChooser() {
   const opt = (act, id, icon, t, d) => `<button class="list-item" data-act="${act}" data-id="${id}"><span style="font-size:24px">${icon}</span><span class="t">${t}<br><span class="muted small">${d}</span></span><span class="muted">›</span></button>`;
   openSheet(`
     <h2>Nouvelle quête</h2>
     <div style="margin-top:8px">
+      ${opt('bank', '', '📖', 'Banque de quêtes', `${QUEST_BANK.length} quêtes prêtes à ajouter en un geste`)}
       ${opt('newType', 'daily', '🔁', 'Quête quotidienne', 'Certains jours de la semaine. Options : objectif, minuteur, progression, bonus horaire')}
       ${opt('newType', 'weekly', '📅', 'Quête hebdomadaire', 'X fois par semaine, les jours que tu veux')}
       ${opt('newType', 'abstain', '🚫', 'Abstinence', 'Arrêter quelque chose (sucre, réseaux sociaux…) : tu ne signales que les écarts')}
@@ -1528,6 +1576,15 @@ function habitDesc(h) {
 
 Object.assign(actions, {
   newType: type => habitForm(null, type),
+  bank: bankSheet,
+  addBank: i => {
+    const q = QUEST_BANK[+i], t = today();
+    const h = { id: uid(), createdAt: t, ...q, days: [...q.days] };
+    if (h.type === 'abstain') h.since = t;
+    if (h.prog) h.progWeek = mondayOf(t);
+    state.habits.push(h); ui.filter = 'todo';
+    save(); render(); bankSheet(); toast(`${q.icon} « ${q.name} » ajoutée à tes quêtes`);
+  },
   campaigns: campaignSheet,
   startCamp: id => {
     const c = { id: uid(), tpl: id, startedAt: today() };
