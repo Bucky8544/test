@@ -34,7 +34,7 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
 const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10']);
 // Emblèmes de rang illustrés (fichiers dans assets/ranks/, par nom de rang en minuscules). Sans entrée, le rang garde son emoji.
 // Icônes d'attributs illustrées (fichiers dans assets/attrs/). Sans entrée, l'attribut garde son emoji.
-const ATTR_ART = new Set(['corps', 'esprit']);
+const ATTR_ART = new Set(['corps', 'esprit', 'discipline']);
 const attrIcon = id => (ATTR_ART.has(id) ? `<img class="attr-img" src="assets/attrs/${id}.webp" alt="">` : ATTRS[id].icon);
 const RANK_ART = new Set(['bronze', 'argent', 'or', 'platine', 'diamant', 'legende']);
 const rankKey = r => r[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
