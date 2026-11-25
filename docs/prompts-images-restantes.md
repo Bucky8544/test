@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-18 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+17 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## B. Succès
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, WebP, < 80 Ko
 
-### B1 — Volonté de fer
-
-Fichier : `assets/achievements/abst30.webp`
-
-```
-A hero breaking heavy iron chains at dawn on a cliff edge, glowing fragments flying. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
-
-### B2 — Explorateur
+### B1 — Explorateur
 
 Fichier : `assets/achievements/camp.webp`
 
@@ -22,7 +14,7 @@ Fichier : `assets/achievements/camp.webp`
 A hero holding an old map at a mountain crossroads, a long winding path leading to a distant castle. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B3 — Concentré
+### B2 — Concentré
 
 Fichier : `assets/achievements/focus.webp`
 
@@ -30,7 +22,7 @@ Fichier : `assets/achievements/focus.webp`
 A hero working at a desk inside a calm glowing bubble while a storm rages outside the window. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B4 — Efficace
+### B3 — Efficace
 
 Fichier : `assets/achievements/once10.webp`
 
