@@ -1,6 +1,6 @@
 // Cache hors-ligne : on sert le cache puis on le rafraîchit en arrière-plan.
-const CACHE = 'ascension-v65';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts/archivo.woff2', 'assets/screens/accueil.webp', 'assets/screens/niveau.webp', 'assets/screens/avatar.webp', 'assets/sprites/hero.webp', 'assets/sprites/archer.webp', 'assets/sprites/priest.webp', 'assets/sprites/mage.webp', 'assets/sprites/guard.webp', 'assets/sprites/z1-rat.webp', 'assets/sprites/z1-serpent.webp'];
+const CACHE = 'ascension-v66';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts/archivo.woff2', 'assets/screens/accueil.webp', 'assets/screens/niveau.webp', 'assets/screens/avatar.webp', 'assets/sprites/hero.webp', 'assets/sprites/archer.webp', 'assets/sprites/priest.webp', 'assets/sprites/mage.webp', 'assets/sprites/guard.webp', 'assets/sprites/z1-rat.webp', 'assets/sprites/z1-serpent.webp', 'assets/sprites/z1-sanglier.webp'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
