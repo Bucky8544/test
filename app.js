@@ -33,7 +33,7 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
 // Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
 const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10']);
 // Emblèmes de rang illustrés (fichiers dans assets/ranks/, par nom de rang en minuscules). Sans entrée, le rang garde son emoji.
-const RANK_ART = new Set(['bronze', 'argent', 'or']);
+const RANK_ART = new Set(['bronze', 'argent', 'or', 'platine']);
 const rankKey = r => r[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rankIcon = (r, cls = 'medal-img') => (RANK_ART.has(rankKey(r)) ? `<img class="${cls}" src="assets/ranks/${rankKey(r)}.webp" alt="">` : r[2]);
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
