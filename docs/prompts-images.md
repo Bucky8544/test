@@ -348,11 +348,11 @@ A hero slicing through a swirl of floating paper scrolls with one swift sword st
 
 ## C. Emblèmes de rang
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, PNG fond transparent (détourer le noir)
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
 
 ### C1 — Bronze
 
-Fichier : `assets/ranks/bronze.png`
+Fichier : `assets/ranks/bronze.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of worn bronze, simple short wings, small amber gem.
@@ -360,7 +360,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C2 — Argent
 
-Fichier : `assets/ranks/argent.png`
+Fichier : `assets/ranks/argent.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of polished silver, medium wings, pale blue gem.
@@ -368,7 +368,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C3 — Or
 
-Fichier : `assets/ranks/or.png`
+Fichier : `assets/ranks/or.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of shining gold, wide wings, orange gem, small crown detail.
@@ -376,7 +376,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C4 — Platine
 
-Fichier : `assets/ranks/platine.png`
+Fichier : `assets/ranks/platine.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of bright platinum with teal accents, large layered wings, turquoise gem.
@@ -384,7 +384,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C5 — Diamant
 
-Fichier : `assets/ranks/diamant.png`
+Fichier : `assets/ranks/diamant.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of faceted diamond crystal with blue glow, large sharp wings, brilliant white gem.
@@ -392,7 +392,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C6 — Légende
 
-Fichier : `assets/ranks/legende.png`
+Fichier : `assets/ranks/legende.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of black metal and molten orange fire, huge flaming wings, glowing ember gem, crown on top.

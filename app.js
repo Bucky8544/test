@@ -32,6 +32,10 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
 };
 // Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
 const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10']);
+// Emblèmes de rang illustrés (fichiers dans assets/ranks/, par nom de rang en minuscules). Sans entrée, le rang garde son emoji.
+const RANK_ART = new Set(['bronze']);
+const rankKey = r => r[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const rankIcon = (r, cls = 'medal-img') => (RANK_ART.has(rankKey(r)) ? `<img class="${cls}" src="assets/ranks/${rankKey(r)}.webp" alt="">` : r[2]);
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 // Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
 const CATCHUP = {
@@ -574,7 +578,7 @@ function viewStats(s) {
   </div>
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Saison · ${esc(parse(t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</span><span class="chip">${endOfMonth} j restants</span></div>
-    <div class="rank"><span class="medal">${rank[2]}</span>
+    <div class="rank"><span class="medal">${rankIcon(rank)}</span>
       <div style="flex:1"><b style="display:block;font-size:22px;font-weight:900">${rank[0]}</b>
         <div class="muted small">Cadre ${rank[0]} actif sur ta carte de joueur</div>
         <div class="muted small" style="margin:2px 0 8px">${seasonXp} XP cette saison${next ? ` · ${next[1] - seasonXp} XP avant ${next[0]}` : ' · rang maximal'}</div>
@@ -617,7 +621,7 @@ function viewProfile(s) {
   return `
   <h1 class="page-title">Profil</h1>
   <div class="card frame ${frameOf(s)}">
-    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}</span>` : ''}<span class="chip">${RANKS[s.rank][2]} Cadre ${RANKS[s.rank][0]}</span></span></div>
+    <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}</span>` : ''}<span class="chip">${rankIcon(RANKS[s.rank], 'chip-img')} Cadre ${RANKS[s.rank][0]}</span></span></div>
     <div class="row"><div class="level-badge" style="width:56px;height:56px;border-radius:16px"><div><b style="font-size:24px">${s.level}</b></div></div>
       <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP</div>
         <div class="q-top" style="margin:6px 0 0"><span class="chip">${s.cls.icon} ${s.cls.name}</span>${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}${s.title ? `<span class="chip title">🎖️ ${s.title[1]}</span>` : ''}</div></div></div>
