@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-39 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+38 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## A. Cartes de quêtes
 
 Format : 3:2 paysage (ex. 1536 × 1024) — export : 1200 × 800 px, WebP, < 150 Ko
 
-### A1 — 🌍 Langues
-
-Fichier : `assets/quests/langues.webp`
-
-```
-A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants studying with an open dictionary and flashcards, a globe on the desk, sunset light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
-```
-
-### A2 — ⭐ Générique
+### A1 — ⭐ Générique
 
 Fichier : `assets/quests/generique.webp`
 
