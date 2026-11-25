@@ -1,0 +1,371 @@
+'use strict';
+/* ================= Arène : mini-jeu idle =================
+   Le héros a le niveau du joueur. Les quêtes rapportent l'XP (niveau) et l'or (pièces) ;
+   l'or achète l'équipement chez le Forgeron. L'équipe combat seule des vagues de monstres. */
+
+// Emplacements d'équipement : [id, nom, icône, objet de base]
+const G_SLOTS = [
+  ['tete', 'Tête', '⛑️', 'Casque'], ['cou', 'Cou', '📿', 'Amulette'], ['epaules', 'Épaules', '🧥', 'Épaulières'], ['dos', 'Dos', '🧣', 'Cape'],
+  ['torse', 'Torse', '🥋', 'Cuirasse'], ['mains', 'Mains', '🧤', 'Gants'], ['jambes', 'Jambes', '👖', 'Jambières'], ['pieds', 'Pieds', '🥾', 'Bottes'],
+  ['anneau', 'Doigt', '💍', 'Anneau'], ['arme', 'Arme', '🗡️', 'Épée'], ['main2', 'Main gauche', '🛡️', 'Bouclier'],
+];
+// Raretés : [nom, suffixe, couleur, multiplicateur, niveau requis]
+const G_TIERS = [
+  ['Commun', 'de recrue', '#b8b2a7', 1, 1], ['Inhabituel', 'de soldat', '#46d37a', 1.3, 5], ['Rare', 'de champion', '#4ea8ff', 1.7, 15],
+  ['Épique', 'des runes', '#b06bff', 2.2, 30], ['Légendaire', 'du Phénix', '#ff8a1f', 3, 50],
+];
+// Compagnons débloqués avec le niveau du joueur.
+const G_SUPPORTS = window.G_SUPPORTS = [
+  { id: 'archer', name: 'Lyra', role: 'Archère', icon: '🏹', lvl: 5, hp: 0.6, atk: 0.9, cd: 1.3, kind: 'ranged', look: { hair: '#e8c170', body: '#3f7d4e', weapon: 'bow' }, desc: 'Tire sur l\'ennemi de tête' },
+  { id: 'priest', name: 'Elwen', role: 'Prêtresse', icon: '✨', lvl: 10, hp: 0.7, atk: 0.55, cd: 2.4, kind: 'heal', look: { hair: '#f3efe6', body: '#d9d2c0', weapon: 'staff', orb: '#8ff0c8' }, desc: 'Soigne l\'allié le plus blessé' },
+  { id: 'mage', name: 'Kael', role: 'Mage', icon: '🔥', lvl: 20, hp: 0.55, atk: 0.7, cd: 3, kind: 'aoe', look: { hair: '#2b2b33', body: '#7a3cc0', weapon: 'staff', orb: '#ff6a00' }, desc: 'Boule de feu sur tous les ennemis' },
+  { id: 'guard', name: 'Brom', role: 'Gardien', icon: '🛡️', lvl: 35, hp: 1.8, atk: 0.5, cd: 1.4, kind: 'tank', look: { hair: '#8a4b2a', body: '#7c8796', weapon: 'shield' }, desc: 'Attire les coups des monstres' },
+];
+// Zones de 10 vagues : [nom, ciel haut, ciel bas, sol, monstres, boss]
+const G_ZONES = [
+  ['Plaines du Départ', '#2b3a55', '#6b4a3a', '#3b4a2a', ['🐀', '🐍', '🐗'], '🐺'],
+  ['Forêt Sombre', '#16241e', '#33402a', '#24331f', ['🕷️', '🦇', '🐺'], '🐻'],
+  ['Marais Brumeux', '#1d2b2b', '#3c4a3a', '#2c3a2a', ['🐸', '🐊', '🦂'], '🐲'],
+  ['Cimetière Oublié', '#15121f', '#3a2f45', '#2a2530', ['💀', '🧟', '👻'], '🧛'],
+  ['Pics Gelés', '#1f2f4a', '#5a6f8a', '#cfd8e6', ['🦅', '🐏', '🧌'], '🗿'],
+  ['Cœur du Volcan', '#2a0f0a', '#7a2a10', '#3a1a12', ['🦎', '👹', '🔥'], '🐉'],
+  ['Abysses', '#071a2a', '#0f3a55', '#0a2333', ['🦑', '🐙', '🦈'], '🐋'],
+  ['Citadelle Noire', '#120a1a', '#3a1530', '#1a1020', ['👺', '👾', '🤖'], '😈'],
+];
+const G_BOSS_GOLD = 5; // or au premier passage d'un boss : 5 × numéro de vague
+
+/* ---------- objets ---------- */
+function itemStats(slot, tier, L) {
+  const v = (2 + L * 0.8) * G_TIERS[tier][3];
+  if (slot === 'arme') return { atk: Math.round(v * 2), hp: 0 };
+  if (slot === 'main2') return { atk: Math.round(v * 0.5), hp: Math.round(v * 3) };
+  if (slot === 'cou' || slot === 'anneau') return { atk: Math.round(v), hp: Math.round(v) };
+  return { atk: Math.round(v * 0.2), hp: Math.round(v * 4) };
+}
+const itemPrice = (tier, L) => Math.max(5, Math.round(((20 + L * 6) * Math.pow(G_TIERS[tier][3], 1.4)) / 5) * 5);
+const slotOf = id => G_SLOTS.find(s => s[0] === id);
+function makeItem(slot, tier, L) {
+  return { slot, tier, lvl: L, name: `${slotOf(slot)[3]} ${G_TIERS[tier][1]}`, price: itemPrice(tier, L), ...itemStats(slot, tier, L) };
+}
+const unlockedTiers = L => G_TIERS.map((t, i) => i).filter(i => L >= G_TIERS[i][4]);
+
+/* ---------- équipe ---------- */
+function gearTotals(gear) {
+  return Object.values(gear || {}).reduce((a, it) => ({ atk: a.atk + it.atk, hp: a.hp + it.hp }), { atk: 0, hp: 0 });
+}
+function teamOf(L, gear) {
+  const g = gearTotals(gear), bAtk = 8 + 2 * L, bHp = 80 + 15 * L;
+  const look = heroLook(gear);
+  const team = [{ id: 'hero', name: state.profile?.name || 'Héros', kind: 'melee', atk: bAtk + g.atk, hp: bHp + g.hp, cd: 1, look }];
+  for (const s of G_SUPPORTS) if (L >= s.lvl) {
+    team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round((bAtk + g.atk * 0.5) * s.atk), hp: Math.round((bHp + g.hp * 0.5) * s.hp), cd: s.cd,
+      look: { skin: '#f1c7a1', ...s.look } });
+  }
+  return team;
+}
+function heroLook(gear) {
+  const c = id => (gear?.[id] ? G_TIERS[gear[id].tier][2] : null);
+  return { skin: '#f1c7a1', hair: '#5a3a24', body: c('torse') || '#3a3532', trim: '#ff6a00', helm: c('tete'), cape: c('dos'), weapon: 'sword', wcol: c('arme') || '#c9c9c9', shield: c('main2') };
+}
+const power = team => Math.round(team.reduce((a, u) => a + Math.sqrt(u.atk * u.hp), 0));
+
+/* ---------- vagues ---------- */
+const zoneOf = n => G_ZONES[Math.floor((n - 1) / 10) % G_ZONES.length];
+const isBoss = n => n % 10 === 0;
+function waveOf(n) {
+  const z = zoneOf(n), hp = 18 + 10 * n + 0.12 * n * n, atk = 3 + 1.2 * n + 0.012 * n * n;
+  if (isBoss(n)) return [{ id: 'boss', icon: z[5], boss: true, hp: Math.round(hp * 5), atk: Math.round(atk * 1.6), cd: 1.8 }];
+  return [0, 1, 2].map(i => ({ id: 'm' + i, icon: z[4][(n + i) % 3], hp: Math.round(hp), atk: Math.round(atk), cd: 1.5 + i * 0.1 }));
+}
+
+/* ---------- combat (déterministe, utilisé en direct et hors-ligne) ---------- */
+class Battle {
+  constructor(stage, team, seed) {
+    this.stage = stage; this.t = 0; this.done = false; this.win = false; this.events = [];
+    this.rnd = seeded('battle' + stage + ':' + seed);
+    const mk = (u, side, i) => ({ ...u, side, i, max: u.hp, cur: u.hp, cdLeft: u.cd * (0.3 + 0.15 * i), alive: true });
+    this.allies = team.map((u, i) => mk(u, 'ally', i));
+    this.foes = waveOf(stage).map((u, i) => mk(u, 'foe', i));
+  }
+  hit(src, dst, mult = 1) {
+    const dmg = Math.max(1, Math.round(src.atk * mult * (0.9 + this.rnd() * 0.2)));
+    dst.cur = Math.max(0, dst.cur - dmg);
+    this.events.push({ type: 'hit', src, dst, dmg, kind: src.kind });
+    if (!dst.cur) { dst.alive = false; this.events.push({ type: 'die', dst }); }
+  }
+  step(dt) {
+    if (this.done) return;
+    this.t += dt;
+    const allies = this.allies.filter(u => u.alive), foes = this.foes.filter(u => u.alive);
+    for (const u of [...allies, ...foes]) {
+      if (!u.alive || (u.cdLeft -= dt) > 0) continue;
+      u.cdLeft += u.cd;
+      if (u.side === 'ally') {
+        const target = this.foes.find(f => f.alive);
+        if (!target) break;
+        if (u.kind === 'heal') {
+          const w = this.allies.filter(a => a.alive).sort((a, b) => a.cur / a.max - b.cur / b.max)[0];
+          const amt = Math.round(u.atk * 2.2);
+          w.cur = Math.min(w.max, w.cur + amt);
+          this.events.push({ type: 'heal', src: u, dst: w, amt });
+        } else if (u.kind === 'aoe') {
+          this.events.push({ type: 'aoe', src: u });
+          for (const f of this.foes.filter(f => f.alive)) this.hit(u, f);
+        } else this.hit(u, target);
+      } else {
+        const alive = this.allies.filter(a => a.alive);
+        if (!alive.length) break;
+        const target = alive.find(a => a.kind === 'tank') || alive.find(a => a.id === 'hero') || alive[0];
+        this.hit(u, target);
+      }
+    }
+    if (!this.foes.some(f => f.alive)) { this.done = true; this.win = true; }
+    else if (!this.allies.some(a => a.alive) || this.t > 45) { this.done = true; this.win = false; }
+  }
+  run() { while (!this.done) this.step(0.05); this.events = []; return this; }
+}
+
+/* ---------- progression ---------- */
+const gstate = () => state.game;
+function clearStage(n, quiet) {
+  const g = gstate();
+  if (n <= g.best) return 0;
+  g.best = n;
+  if (!isBoss(n)) return 0;
+  const gold = G_BOSS_GOLD * n; g.earned += gold;
+  if (!quiet) toast(`💀 Boss de la vague ${n} vaincu ! +${gold} 🪙`, true);
+  return gold;
+}
+// Rattrapage hors-ligne : l'équipe a continué de pousser pendant ton absence.
+function catchUp() {
+  const g = gstate(), now = Date.now();
+  if (!g.lastSeen) { g.lastSeen = now; return; }
+  let budget = Math.min((now - g.lastSeen) / 1000, 12 * 3600);
+  g.lastSeen = now;
+  if (budget < 20) return;
+  const L = compute().level, team = teamOf(L, g.gear), from = g.best;
+  let gold = 0;
+  for (let i = 0; i < 400 && budget > 0; i++) {
+    const b = new Battle(g.best + 1, team, 'off' + i).run();
+    budget -= b.t + 3;
+    if (!b.win) break;
+    gold += clearStage(g.best + 1, true);
+  }
+  if (g.best > from) toast(`⚔️ Pendant ton absence : vagues ${from + 1} à ${g.best} franchies${gold ? `, +${gold} 🪙 de boss` : ''}`, true);
+  save();
+}
+
+/* ---------- Forgeron ---------- */
+function ensureStock(force) {
+  const g = gstate(), t = today(), L = compute().level;
+  if (!force && g.stockDay === t && g.stock) return;
+  const rnd = seeded('forge' + t + (force ? g.rerolls : '') + state.profile.startDate), tiers = unlockedTiers(L);
+  const slots = G_SLOTS.map(s => s[0]).sort(() => rnd() - 0.5).slice(0, 6);
+  g.stock = slots.map(slot => {
+    const r = rnd(), tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(r, 1.6) * tiers.length))];
+    return makeItem(slot, tier, Math.max(1, L - Math.floor(rnd() * 3)));
+  });
+  g.stockDay = t;
+  save();
+}
+const rerollCost = L => 10 + L * 2;
+
+/* ---------- dessin ---------- */
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); c.fill(); }
+function drawChibi(c, x, y, s, look, t) {
+  const bob = Math.sin(t * 4 + x) * s * 0.02;
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 0, s * 0.42, s * 0.1, 0, 0, Math.PI * 2); c.fill();
+  c.translate(0, bob);
+  if (look.cape) { c.fillStyle = look.cape; c.beginPath(); c.moveTo(-s * 0.22, -s * 0.6); c.lineTo(-s * 0.42, -s * 0.12); c.lineTo(s * 0.05, -s * 0.2); c.fill(); }
+  c.fillStyle = '#2a2522'; rr(c, -s * 0.17, -s * 0.28, s * 0.13, s * 0.28, s * 0.04); rr(c, s * 0.04, -s * 0.28, s * 0.13, s * 0.28, s * 0.04);
+  c.fillStyle = look.body; rr(c, -s * 0.25, -s * 0.64, s * 0.5, s * 0.4, s * 0.12);
+  if (look.trim) { c.fillStyle = look.trim; c.fillRect(-s * 0.25, -s * 0.36, s * 0.5, s * 0.05); }
+  // arme
+  c.lineCap = 'round';
+  if (look.weapon === 'sword') { c.strokeStyle = look.wcol; c.lineWidth = s * 0.07; c.beginPath(); c.moveTo(s * 0.26, -s * 0.42); c.lineTo(s * 0.62, -s * 0.98); c.stroke(); c.strokeStyle = '#5a3a24'; c.beginPath(); c.moveTo(s * 0.18, -s * 0.5); c.lineTo(s * 0.36, -s * 0.38); c.stroke(); }
+  if (look.weapon === 'bow') { c.strokeStyle = '#8a5a2a'; c.lineWidth = s * 0.05; c.beginPath(); c.arc(s * 0.3, -s * 0.5, s * 0.3, -1.2, 1.2); c.stroke(); c.strokeStyle = '#eee'; c.lineWidth = 1; c.beginPath(); c.moveTo(s * 0.41, -s * 0.78); c.lineTo(s * 0.41, -s * 0.22); c.stroke(); }
+  if (look.weapon === 'staff') { c.strokeStyle = '#7a5230'; c.lineWidth = s * 0.06; c.beginPath(); c.moveTo(s * 0.3, -s * 0.1); c.lineTo(s * 0.3, -s * 1.05); c.stroke(); c.fillStyle = look.orb || '#8ff0c8'; c.shadowColor = c.fillStyle; c.shadowBlur = s * 0.3; c.beginPath(); c.arc(s * 0.3, -s * 1.1, s * 0.1, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; }
+  if (look.weapon === 'shield' || look.shield) { c.fillStyle = look.shield || '#9aa4b2'; rr(c, s * 0.12, -s * 0.66, s * 0.3, s * 0.4, s * 0.12); c.fillStyle = 'rgba(255,255,255,.25)'; rr(c, s * 0.2, -s * 0.58, s * 0.08, s * 0.24, s * 0.04); }
+  // tête
+  c.fillStyle = look.skin; c.beginPath(); c.arc(0, -s * 0.92, s * 0.32, 0, Math.PI * 2); c.fill();
+  c.fillStyle = look.hair; c.beginPath(); c.arc(0, -s * 0.97, s * 0.33, Math.PI * 1.02, Math.PI * 1.98); c.fill();
+  c.beginPath(); c.moveTo(-s * 0.33, -s * 0.97); c.quadraticCurveTo(-s * 0.36, -s * 0.7, -s * 0.24, -s * 0.72); c.lineTo(-s * 0.2, -s * 0.95); c.fill();
+  if (look.helm) { c.fillStyle = look.helm; c.beginPath(); c.arc(0, -s * 0.98, s * 0.35, Math.PI, Math.PI * 2); c.fill(); c.fillRect(-s * 0.35, -s * 1.0, s * 0.7, s * 0.06); }
+  c.fillStyle = '#1b1512'; c.beginPath(); c.ellipse(s * 0.05, -s * 0.88, s * 0.04, s * 0.06, 0, 0, Math.PI * 2); c.ellipse(s * 0.19, -s * 0.88, s * 0.04, s * 0.06, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawBar(c, x, y, w, ratio, col) {
+  c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - w / 2, y, w, 5);
+  c.fillStyle = col; c.fillRect(x - w / 2 + 1, y + 1, (w - 2) * Math.max(0, ratio), 3);
+}
+
+/* ---------- boucle de jeu en direct ---------- */
+const arena = { battle: null, raf: 0, intro: 0, outro: 0, fx: [], last: 0, retry: false, seen: 0 };
+function newBattle() {
+  const g = gstate(), L = compute().level;
+  const stage = arena.retry ? Math.max(1, g.best) : g.best + 1; // après une défaite : une vague déjà gagnée, puis on retente
+  arena.battle = new Battle(stage, teamOf(L, g.gear), 'live' + Date.now());
+  arena.intro = 0.9; arena.outro = 0; arena.fx = [];
+  const lbl = $('arena-stage'); if (lbl) lbl.textContent = stageLabel(stage);
+}
+const stageLabel = n => `${zoneOf(n)[0]} · Vague ${n}${isBoss(n) ? ' · BOSS' : ''}`;
+// Formation fixe (x, y des pieds, en part du canevas) : gardien et héros devant, soutiens derrière.
+const G_POS = { guard: [0.42, 0.94], hero: [0.33, 0.8], archer: [0.22, 0.88], priest: [0.1, 0.77], mage: [0.1, 0.97] };
+const G_FOE_POS = [[0.64, 0.8], [0.76, 0.95], [0.88, 0.84]];
+function layout(b, W, H) {
+  const solo = !b.allies.some(u => u.id === 'guard');
+  for (const u of b.allies) { const [x, y] = u.id === 'hero' && solo ? [0.36, 0.87] : G_POS[u.id]; u.x = W * x; u.y = H * y; }
+  b.foes.forEach((u, i) => { const [x, y] = u.boss ? [0.76, 0.92] : G_FOE_POS[i]; u.x = W * x; u.y = H * y; });
+}
+function frame(ts) {
+  const cv = $('arena');
+  if (!cv || ui.tab !== 'game') { arena.raf = 0; return; }
+  arena.raf = requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - (arena.last || ts)) / 1000); arena.last = ts;
+  if (ts - arena.seen > 2000) { arena.seen = ts; gstate().lastSeen = Date.now(); save(); }
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!arena.battle) newBattle();
+  const b = arena.battle; layout(b, W, H);
+  // logique
+  if (arena.intro > 0) arena.intro -= dt;
+  else if (!b.done) {
+    b.step(dt);
+    for (const e of b.events) {
+      if (e.type === 'hit') {
+        e.src.lunge = 0.22; e.dst.flash = 0.15;
+        if (e.kind === 'ranged') arena.fx.push({ type: 'arrow', x: e.src.x, y: e.src.y - 30, tx: e.dst.x, ty: e.dst.y - 25, t: 0, d: 0.25 });
+        arena.fx.push({ type: 'txt', x: e.dst.x + (Math.random() - 0.5) * 14, y: e.dst.y - 60, txt: '-' + e.dmg, col: e.src.side === 'foe' ? '#ff5a4f' : '#f3ecdc', t: 0, d: 0.9 });
+      } else if (e.type === 'heal') {
+        arena.fx.push({ type: 'txt', x: e.dst.x, y: e.dst.y - 64, txt: '+' + e.amt, col: '#46d37a', t: 0, d: 0.9 }); e.dst.glow = 0.4;
+      } else if (e.type === 'aoe') b.foes.forEach(f => f.alive && arena.fx.push({ type: 'boom', x: f.x, y: f.y - 25, t: 0, d: 0.45 }));
+    }
+    b.events = [];
+    if (b.done) {
+      arena.outro = 1.6;
+      if (b.win) { if (!arena.retry) clearStage(b.stage); arena.retry = false; save(); }
+      else arena.retry = true;
+      const best = $('arena-best'); if (best) best.textContent = gstate().best;
+    }
+  } else if ((arena.outro -= dt) <= 0) newBattle();
+  // décor
+  const z = zoneOf(b.stage), sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, z[1]); sky.addColorStop(1, z[2]); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(0, H * 0.62);
+  for (let x = 0; x <= W; x += W / 8) c.lineTo(x, H * (0.5 + 0.1 * Math.sin(x * 0.02 + b.stage)));
+  c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  c.fillStyle = z[3]; c.fillRect(0, H * 0.7, W, H * 0.3);
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, H * 0.7, W, 3);
+  // unités
+  const s = Math.min(46, H * 0.2), t = ts / 1000;
+  const units = [...b.allies, ...b.foes].sort((a, b2) => a.y - b2.y);
+  for (const u of units) {
+    if (!u.alive && (u.fade = (u.fade ?? 1) - dt * 2) <= 0) continue;
+    let x = u.x;
+    if (u.side === 'foe' && arena.intro > 0) x += arena.intro * W * 0.45;
+    if (u.lunge > 0) { u.lunge -= dt; const k = Math.sin((u.lunge / 0.22) * Math.PI) * 14; x += u.side === 'ally' ? (u.kind === 'melee' || u.kind === 'tank' ? k : k * 0.3) : -k; }
+    c.globalAlpha = u.alive ? 1 : Math.max(0, u.fade);
+    if (u.side === 'ally') {
+      if (u.glow > 0) { u.glow -= dt; c.fillStyle = 'rgba(70,211,122,.35)'; c.beginPath(); c.arc(x, u.y - s * 0.6, s * 0.7, 0, Math.PI * 2); c.fill(); }
+      drawChibi(c, x, u.y, s, u.look, t);
+    } else {
+      const fs = u.boss ? s * 1.7 : s * 1.05;
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, u.y, fs * 0.4, fs * 0.09, 0, 0, Math.PI * 2); c.fill();
+      c.font = `${fs}px serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#000'; // opaque : sinon l'emoji hérite de l'ombre
+      c.fillText(u.icon, x, u.y - fs * 0.08 + Math.sin(t * 3 + u.i) * 2);
+    }
+    if (u.flash > 0) { u.flash -= dt; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x, u.y - s * 0.6, s * 0.55, 0, Math.PI * 2); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    if (u.alive) drawBar(c, x, u.y - (u.side === 'foe' ? (u.boss ? s * 1.85 : s * 1.2) : s * 1.4), u.boss ? 70 : 36, u.cur / u.max, u.side === 'ally' ? '#46d37a' : '#ff5a4f');
+    c.globalAlpha = 1;
+  }
+  // effets
+  arena.fx = arena.fx.filter(f => (f.t += dt) < f.d);
+  for (const f of arena.fx) {
+    const k = f.t / f.d;
+    if (f.type === 'txt') { c.globalAlpha = 1 - k; c.font = `900 ${13}px Archivo, sans-serif`; c.textAlign = 'center'; c.fillStyle = f.col; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(f.txt, f.x, f.y - k * 22); c.fillText(f.txt, f.x, f.y - k * 22); }
+    if (f.type === 'arrow') { const x = f.x + (f.tx - f.x) * k, y = f.y + (f.ty - f.y) * k; c.strokeStyle = '#f3ecdc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, y); c.lineTo(x, y); c.stroke(); }
+    if (f.type === 'boom') { c.globalAlpha = 1 - k; c.fillStyle = '#ff6a00'; c.shadowColor = '#ff6a00'; c.shadowBlur = 20; c.beginPath(); c.arc(f.x, f.y, 8 + k * 24, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; }
+    c.globalAlpha = 1;
+  }
+  // bandeaux
+  if (arena.intro > 0) banner(c, W, H, stageLabel(b.stage), '#f3ecdc', 1 - Math.max(0, arena.intro - 0.5) * 2);
+  if (b.done && arena.outro > 0) banner(c, W, H, b.win ? 'VICTOIRE' : 'DÉFAITE · on reprend des forces', b.win ? '#ffb347' : '#ff5a4f', Math.min(1, arena.outro));
+}
+function banner(c, W, H, txt, col, a) {
+  c.globalAlpha = Math.max(0, Math.min(1, a)); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, H * 0.08, W, 30);
+  c.font = `900 14px Archivo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(txt.toUpperCase(), W / 2, H * 0.08 + 15);
+  c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+}
+function startArena() {
+  if (!arena.raf) { arena.last = 0; arena.raf = requestAnimationFrame(frame); }
+}
+
+/* ---------- écran ---------- */
+function viewGame(s) {
+  const g = gstate(), L = s.level, team = teamOf(L, g.gear), hero = team[0], gt = gearTotals(g.gear);
+  setTimeout(startArena);
+  const tabs = `<div class="tabs" style="margin-top:12px">${[['team', 'Équipe'], ['forge', '🔨 Forgeron']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}
+    <span class="chip" style="margin-left:auto;font-size:13px;padding:7px 10px">🪙 ${s.coins.toLocaleString('fr-FR')}</span></div>`;
+  const head = `
+  <div class="row between"><h1 class="page-title">Arène</h1><span class="chip xp">Record : vague <b id="arena-best">${g.best}</b></span></div>
+  <p class="muted small" id="arena-stage" style="margin-top:4px">${stageLabel(g.best + 1)}</p>
+  <canvas id="arena" class="arena" aria-label="Combat automatique de ton équipe"></canvas>
+  <div class="q-top" style="margin-top:10px"><span class="chip">⚔️ Puissance ${power(team)}</span><span class="chip">🗡️ ATQ ${hero.atk}</span><span class="chip">❤️ PV ${hero.hp}</span><span class="chip">👥 ${team.length} / 5</span></div>
+  ${tabs}`;
+  if (ui.game === 'forge') {
+    ensureStock();
+    return head + `
+    <div class="card merchant">
+      <div class="row" style="gap:12px"><span class="q-ico">🔨</span><div><b class="boss-name" style="margin:0">Le Forgeron</b><span class="muted small">« Du bon acier pour qui a sué sur ses quêtes. »</span></div></div>
+      <p class="muted small" style="margin-top:8px">Nouveau stock chaque jour. Raretés débloquées : ${unlockedTiers(L).map(i => `<b style="color:${G_TIERS[i][2]}">${G_TIERS[i][0]}</b>`).join(', ')}${G_TIERS.find(t => L < t[4]) ? ` · ${G_TIERS.find(t => L < t[4])[0]} au niveau ${G_TIERS.find(t => L < t[4])[4]}` : ''}.</p>
+      ${g.stock.map((it, i) => {
+        const cur = g.gear[it.slot], da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0), sold = it.sold, ok = s.coins >= it.price;
+        return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
+          <span class="gear-ico">${slotOf(it.slot)[2]}</span>
+          <span class="t"><b style="color:var(--r)">${esc(it.name)}</b><br><span class="muted small">${slotOf(it.slot)[1]} · niv. ${it.lvl} · ${it.atk ? `ATQ ${it.atk}` : ''}${it.atk && it.hp ? ' · ' : ''}${it.hp ? `PV ${it.hp}` : ''}</span><br>
+            ${sold ? '' : `<span class="small"><span class="${da >= 0 ? 'up' : 'down'}">${da >= 0 ? '+' : ''}${da} ATQ</span> · <span class="${dh >= 0 ? 'up' : 'down'}">${dh >= 0 ? '+' : ''}${dh} PV</span> ${cur ? 'vs équipé' : '(emplacement vide)'}</span>`}</span>
+          ${sold ? '<span class="chip good">✓ Équipé</span>' : `<button class="btn ${ok ? 'primary' : ''}" style="padding:9px 10px" data-act="buyGear" data-id="${i}" ${ok ? '' : 'disabled'}>${it.price} 🪙</button>`}
+        </div>`;
+      }).join('')}
+      <button class="btn block" style="margin-top:12px" data-act="reroll" ${s.coins >= rerollCost(L) ? '' : 'disabled'}>🎲 Renouveler le stock · ${rerollCost(L)} 🪙</button>
+    </div>`;
+  }
+  return head + `
+  <div class="card">
+    <span class="label">Équipement · ${Object.keys(g.gear).length} / ${G_SLOTS.length}</span>
+    <div class="gear-grid">${G_SLOTS.map(([id, name, icon]) => { const it = g.gear[id]; return `<div class="gear-slot ${it ? '' : 'empty'}" style="--r:${it ? G_TIERS[it.tier][2] : 'var(--line)'}">
+      <span class="gear-ico">${icon}</span><span class="small"><b>${it ? esc(it.name) : name}</b><br><span class="muted">${it ? `niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}` : 'Vide'}</span></span></div>`; }).join('')}</div>
+    <p class="muted small" style="margin-top:10px">Bonus d'équipement : +${gt.atk} ATQ · +${gt.hp} PV. Les compagnons en profitent à moitié.</p>
+  </div>
+  <div class="card">
+    <span class="label">Compagnons · ${team.length - 1} / ${G_SUPPORTS.length}</span>
+    ${G_SUPPORTS.map(sp => { const u = team.find(x => x.id === sp.id); return `<div class="list-item ${u ? '' : 'locked-row'}"><span class="gear-ico">${sp.icon}</span>
+      <span class="t"><b>${sp.name}</b> · ${sp.role}<br><span class="muted small">${sp.desc}${u ? ` · ATQ ${u.atk} · PV ${u.hp}` : ''}</span></span>
+      ${u ? '<span class="chip good">Recruté</span>' : `<span class="chip">🔒 Niv. ${sp.lvl}</span>`}</div>`; }).join('')}
+  </div>
+  <p class="muted small" style="margin-top:12px">Ton équipe combat seule, même quand l'app est fermée (jusqu'à 12 h de rattrapage). Les quêtes la rendent plus forte : l'XP fait monter ton niveau, l'or achète l'équipement. Chaque boss vaincu pour la première fois rapporte de l'or.</p>`;
+}
+
+Object.assign(actions, {
+  gameTab: id => { ui.game = id; render(); },
+  buyGear: i => {
+    const g = gstate(), it = g.stock[+i], s = compute();
+    if (!it || it.sold || s.coins < it.price) return;
+    const old = g.gear[it.slot];
+    if (!confirm(`Acheter « ${it.name} » pour ${it.price} pièces ?${old ? ` Ton ${old.name} sera revendu ${Math.floor(old.price / 4)} pièces.` : ''}`)) return;
+    g.spent += it.price;
+    if (old) g.earned += Math.floor(old.price / 4);
+    const { sold, ...item } = it;
+    g.gear[it.slot] = item; it.sold = true;
+    arena.battle = null; // la nouvelle équipe entre en jeu au prochain combat
+    save(); render(); toast(`${slotOf(it.slot)[2]} ${it.name} équipé`, true);
+  },
+  reroll: () => {
+    const g = gstate(), L = compute().level, cost = rerollCost(L);
+    if (compute().coins < cost) return;
+    g.spent += cost; g.rerolls = (g.rerolls || 0) + 1;
+    ensureStock(true); render();
+  },
+});

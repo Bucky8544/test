@@ -15,6 +15,7 @@ Tracker d'habitudes gamifié : tes habitudes sont des quêtes, chaque quête ter
 - **Boutique** : 1 XP gagné = 1 pièce. Un marchand à thème différent passe chaque semaine ; les récompenses achetées vont dans un sac et disparaissent une fois utilisées.
 - **Avant / après** : mesures notées au fil du temps (poids, heure de réveil, temps d'écran…) comparées au point de départ.
 - **Entraînement** : séances modèles avec tes exercices, saisie des séries et charges, chronomètre de repos, records personnels et courbes de progression.
+- **Arène** : mini-jeu idle. Ton héros (ton niveau) et jusqu'à 4 compagnons débloqués aux niveaux 5, 10, 20 et 35 affrontent seuls des vagues de monstres, même app fermée. L'or des quêtes achète l'équipement (11 emplacements, 5 raretés) chez le Forgeron ; chaque boss vaincu rapporte de l'or.
 - **Succès** : 23 badges à débloquer. Bonus de +25 XP pour chaque journée parfaite.
 - **Hors-ligne et privé** : PWA installable, données stockées uniquement sur l'appareil (export / import JSON dans Profil).
 

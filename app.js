@@ -172,7 +172,7 @@ const diffDays = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
 
 /* ---------- état ---------- */
 let state = load();
-let ui = { tab: state.active ? 'train' : 'today', filter: 'todo', sub: 'stats', shop: 'shop', date: today() }; // on rouvre sur la séance en cours
+let ui = { tab: state.active ? 'train' : 'today', filter: 'todo', sub: 'stats', shop: 'shop', game: 'team', date: today() }; // on rouvre sur la séance en cours
 
 function load() {
   try {
@@ -184,6 +184,7 @@ function load() {
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
   s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, ...s };
+  s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
     const custom = s.rewards.filter(r => !old.includes(r.name)).map(r => ({ cat: 'fun', ...r }));
@@ -345,7 +346,7 @@ function compute() {
     if (won && m >= prevMonth) s.slayer = b; // titre et cadre gardés jusqu'à la fin du mois suivant la victoire
   }
   s.xp = Math.max(0, s.xp);
-  s.coins = Math.max(0, s.xp - state.purchases.reduce((a, p) => a + p.cost, 0));
+  s.coins = Math.max(0, s.xp - state.purchases.reduce((a, p) => a + p.cost, 0) + state.game.earned - state.game.spent); // or : XP gagné + boss de l'Arène − achats
   Object.assign(s, levelInfo(s.xp));
   s.cls = classOf(s);
   s.gstreak = globalStreak();
@@ -376,6 +377,7 @@ function mutate(fn) {
   if (after.boss?.won && !before.boss?.won) toast(`💀 ${after.boss.name} est vaincu ! +${after.boss.reward} XP, titre et cadre de Tueur de boss`, true);
   if (after.cls.name !== before.cls.name) toast(`${after.cls.icon} Nouvelle classe : ${after.cls.name}`, true);
   if (after.rank > before.rank) toast(`${RANKS[after.rank][2]} Rang ${RANKS[after.rank][0]} atteint : nouveau cadre`, true);
+  for (const sp of window.G_SUPPORTS || []) if (before.level < sp.lvl && after.level >= sp.lvl) toast(`${sp.icon} Nouveau compagnon dans l'Arène : ${sp.name}, ${sp.role.toLowerCase()}`, true);
   if (after.level > before.level) levelUp(after.level);
 }
 
@@ -435,9 +437,10 @@ function render() {
   ensureExtras();
   ensureBoss();
   checkMilestones();
+  if (ui.tab === 'game') catchUp();
   const s = compute();
-  $('view').innerHTML = { today: viewToday, train: viewTrain, shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s);
-  $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['train', '🏋️', 'Séances'], ['shop', '🛒', 'Boutique'], ['stats', '📈', 'Progrès'], ['profile', '⚙️', 'Profil']]
+  $('view').innerHTML = { today: viewToday, train: viewTrain, game: x => viewGame(x), shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s); // viewGame vient de game.js, chargé après
+  $('nav').innerHTML = `<div class="inner">${[['today', '⚔️', 'Quêtes'], ['train', '🏋️', 'Séances'], ['game', '🏰', 'Arène'], ['shop', '🛒', 'Boutique'], ['stats', '📈', 'Progrès'], ['profile', '⚙️', 'Profil']]
     .map(([t, e, l]) => `<button data-act="tab" data-id="${t}" class="${ui.tab === t ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>`;
   tickRest();
   setTimeout(tickTimer);
@@ -812,7 +815,7 @@ const actions = {
   reset: () => {
     if (!confirm('Effacer définitivement toutes tes données ?')) return;
     try { localStorage.removeItem(KEY); } catch (e) { /* rien à effacer */ }
-    state = load(); ui = { tab: 'today', filter: 'todo', sub: 'stats', shop: 'shop', date: today() }; render();
+    state = load(); ui = { tab: 'today', filter: 'todo', sub: 'stats', shop: 'shop', game: 'team', date: today() }; render();
   },
 };
 
