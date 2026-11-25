@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-16 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+15 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## B. Succès
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, WebP, < 80 Ko
 
-### B1 — Concentré
-
-Fichier : `assets/achievements/focus.webp`
-
-```
-A hero working at a desk inside a calm glowing bubble while a storm rages outside the window. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
-
-### B2 — Efficace
+### B1 — Efficace
 
 Fichier : `assets/achievements/once10.webp`
 
