@@ -1,6 +1,6 @@
 # Ascension — Prompts des images
 
-57 images à générer. Version PDF : `prompts-images.pdf`.
+56 images à générer. Version PDF : `prompts-images.pdf`.
 
 ## A. Cartes de quêtes
 
@@ -110,15 +110,7 @@ Fichier : `assets/quests/sommeil.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants sleeping peacefully in bed, phone turned off on the nightstand, moonlight and a faint orange street glow. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A14 — 🚭 Sans tabac
-
-Fichier : `assets/quests/tabac.webp`
-
-```
-A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants on a balcony breathing fresh air deeply, a crushed empty cigarette pack left on the railing, clear evening sky. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
-```
-
-### A15 — 📵 Sans écran
+### A14 — 📵 Sans écran
 
 Fichier : `assets/quests/ecran.webp`
 
@@ -126,7 +118,7 @@ Fichier : `assets/quests/ecran.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants placing a smartphone into a drawer and walking away toward a window, calm evening room. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A16 — 🤝 Proches
+### A15 — 🤝 Proches
 
 Fichier : `assets/quests/proches.webp`
 
@@ -134,7 +126,7 @@ Fichier : `assets/quests/proches.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants laughing with two friends at a café terrace in the evening, string lights, warm friendly mood. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A17 — 🧹 Rangement
+### A16 — 🧹 Rangement
 
 Fichier : `assets/quests/menage.webp`
 
@@ -142,7 +134,7 @@ Fichier : `assets/quests/menage.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants tidying a bright minimalist room, folding clothes, open window with curtains moving in the wind. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A18 — 💰 Budget
+### A17 — 💰 Budget
 
 Fichier : `assets/quests/budget.webp`
 
@@ -150,7 +142,7 @@ Fichier : `assets/quests/budget.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants at a desk reviewing a notebook of accounts with a few coins and a small piggy bank, focused, desk lamp light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A19 — 🌍 Langues
+### A18 — 🌍 Langues
 
 Fichier : `assets/quests/langues.webp`
 
@@ -158,7 +150,7 @@ Fichier : `assets/quests/langues.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants studying with an open dictionary and flashcards, a globe on the desk, sunset light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A20 — ⭐ Générique
+### A19 — ⭐ Générique
 
 Fichier : `assets/quests/generique.webp`
 

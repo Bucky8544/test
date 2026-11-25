@@ -28,7 +28,7 @@ const EMOJIS = ['⏰', '🏃', '💪', '📚', '🧘', '💧', '🥗', '🚿', '
 // Illustrations des cartes de quêtes, par icône (fichiers dans assets/quests/). Sans entrée, la carte garde son emoji.
 const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
   '⏰': ['reveil', 38], '🏃': ['course', 15], '🚿': ['douche', 18], '💧': ['eau', 14], '✍️': ['journal', 24], '📚': ['lecture', 28],
-  '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20], '💻': ['travail', 16], '🎸': ['musique', 22], '🛏️': ['sommeil', 42],
+  '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20], '💻': ['travail', 16], '🎸': ['musique', 22], '🛏️': ['sommeil', 42], '📵': ['ecran', 18],
 };
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 // Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
@@ -656,13 +656,13 @@ function onboarding() {
 }
 
 function habitForm(id, type) {
-  const h = id ? habit(id) : { type, name: '', note: '', icon: { abstain: '🚭', once: '🎯' }[type] || '⭐', attr: 'discipline', xp: 20, days: [0, 1, 2, 3, 4, 5, 6],
+  const h = id ? habit(id) : { type, name: '', note: '', icon: { abstain: '🥗', once: '🎯' }[type] || '⭐', attr: 'discipline', xp: 20, days: [0, 1, 2, 3, 4, 5, 6],
     target: '', unit: '', timer: '', prog: '', before: '', perWeek: 3, due: addDays(today(), 7), since: today() };
   type = typeOf(h);
   const emojis = EMOJIS.includes(h.icon) ? EMOJIS : [h.icon, ...EMOJIS];
   const title = id ? { abstain: 'Modifier l\'abstinence' }[type] || 'Modifier la quête'
     : { daily: 'Nouvelle quête quotidienne', weekly: 'Nouvelle quête hebdomadaire', abstain: 'Nouvelle abstinence', once: 'Nouvelle quête unique' }[type];
-  const ph = { daily: 'Courir 5 km', weekly: 'Faire du sport', abstain: 'Sans tabac', once: 'Prendre rendez-vous chez le dentiste' }[type];
+  const ph = { daily: 'Courir 5 km', weekly: 'Faire du sport', abstain: 'Pas de sucre ajouté', once: 'Prendre rendez-vous chez le dentiste' }[type];
   const camp = !!h.camp;
   openSheet(`
   <form data-form="habit" data-id="${id || ''}" data-type="${type}">
@@ -1486,7 +1486,7 @@ function newChooser() {
     <div style="margin-top:8px">
       ${opt('newType', 'daily', '🔁', 'Quête quotidienne', 'Certains jours de la semaine. Options : objectif, minuteur, progression, bonus horaire')}
       ${opt('newType', 'weekly', '📅', 'Quête hebdomadaire', 'X fois par semaine, les jours que tu veux')}
-      ${opt('newType', 'abstain', '🚫', 'Abstinence', 'Arrêter quelque chose : tu ne signales que les écarts')}
+      ${opt('newType', 'abstain', '🚫', 'Abstinence', 'Arrêter quelque chose (sucre, réseaux sociaux…) : tu ne signales que les écarts')}
       ${opt('newType', 'once', '📌', 'Quête unique', 'Une tâche ponctuelle avec une date limite')}
       ${opt('campaigns', '', '🗺️', 'Campagne', 'Une progression guidée sur plusieurs semaines')}
     </div>
