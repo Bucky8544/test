@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-25 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+24 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## B. Succès
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, WebP, < 80 Ko
 
-### B1 — Niveau 25
-
-Fichier : `assets/achievements/l25.webp`
-
-```
-A majestic roaring lion with a flaming golden mane against a sunset sky. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
-
-### B2 — Lève-tôt
+### B1 — Lève-tôt
 
 Fichier : `assets/achievements/early.webp`
 
@@ -22,7 +14,7 @@ Fichier : `assets/achievements/early.webp`
 A figure sitting in tall grass watching the sunrise over a valley, morning mist, birds. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B3 — Équilibre
+### B2 — Équilibre
 
 Fichier : `assets/achievements/balanced.webp`
 
@@ -30,7 +22,7 @@ Fichier : `assets/achievements/balanced.webp`
 A person meditating on a rock in the middle of a still lake, perfect mirror reflection, mountains. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B4 — Spécialiste
+### B3 — Spécialiste
 
 Fichier : `assets/achievements/master.webp`
 
@@ -38,7 +30,7 @@ Fichier : `assets/achievements/master.webp`
 A samurai in mid sword strike in front of a huge full moon, swirling leaves. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B5 — Niveau 50
+### B4 — Niveau 50
 
 Fichier : `assets/achievements/l50.webp`
 
@@ -46,7 +38,7 @@ Fichier : `assets/achievements/l50.webp`
 A hero standing on the highest summit above the clouds, planting a flag, radiant sun behind. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B6 — Niveau 100
+### B5 — Niveau 100
 
 Fichier : `assets/achievements/l100.webp`
 
@@ -54,7 +46,7 @@ Fichier : `assets/achievements/l100.webp`
 A crowned hero silhouette standing on a cliff before a vast glowing galaxy and shooting stars. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B7 — Régulier
+### B6 — Régulier
 
 Fichier : `assets/achievements/weekly.webp`
 
@@ -62,7 +54,7 @@ Fichier : `assets/achievements/weekly.webp`
 A lighthouse keeper lighting the great lamp at dusk, a steady beam sweeping over a calm sea. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B8 — Volonté de fer
+### B7 — Volonté de fer
 
 Fichier : `assets/achievements/abst30.webp`
 
@@ -70,7 +62,7 @@ Fichier : `assets/achievements/abst30.webp`
 A hero breaking heavy iron chains at dawn on a cliff edge, glowing fragments flying. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B9 — Explorateur
+### B8 — Explorateur
 
 Fichier : `assets/achievements/camp.webp`
 
@@ -78,7 +70,7 @@ Fichier : `assets/achievements/camp.webp`
 A hero holding an old map at a mountain crossroads, a long winding path leading to a distant castle. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B10 — Concentré
+### B9 — Concentré
 
 Fichier : `assets/achievements/focus.webp`
 
@@ -86,7 +78,7 @@ Fichier : `assets/achievements/focus.webp`
 A hero working at a desk inside a calm glowing bubble while a storm rages outside the window. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B11 — Efficace
+### B10 — Efficace
 
 Fichier : `assets/achievements/once10.webp`
 
