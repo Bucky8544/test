@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-3 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+2 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## E. Écrans spéciaux
 
 Format : voir chaque image — export : WebP, < 250 Ko
 
-### E1 — Écran d'accueil — portrait 2:3 (1024 × 1536)
-
-Fichier : `assets/screens/accueil.webp`
-
-```
-A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants, three-quarter view from the waist up, confident slight smile, reaching a hand toward the viewer, vertical composition with empty dark space at the top for a title. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
-```
-
-### E2 — Montée de niveau — portrait 2:3 (1024 × 1536)
+### E1 — Montée de niveau — portrait 2:3 (1024 × 1536)
 
 Fichier : `assets/screens/niveau.webp`
 
@@ -22,7 +14,7 @@ Fichier : `assets/screens/niveau.webp`
 A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants seen from behind, fist raised, surrounded by a rising column of orange energy and floating embers, dark background, empty space in the center-top for a large number. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
 ```
 
-### E3 — Avatar par défaut — carré 1:1 (1024 × 1024)
+### E2 — Avatar par défaut — carré 1:1 (1024 × 1024)
 
 Fichier : `assets/screens/avatar.webp`
 

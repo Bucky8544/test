@@ -399,7 +399,7 @@ const stepOf = h => (h.target <= 12 ? 1 : h.target <= 60 ? 5 : 10);
 const $ = id => document.getElementById(id);
 
 function render() {
-  if (!state.profile) { $('view').innerHTML = ''; $('nav').innerHTML = ''; return onboarding(); }
+  if (!state.profile) { $('view').innerHTML = welcome(); $('nav').innerHTML = ''; return; }
   ensureProgress();
   ensureExtras();
   ensureBoss();
@@ -655,6 +655,17 @@ function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; }
 const choice = (name, value, label, checked, type = 'radio') =>
   `<label><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${label}</span></label>`;
 
+// Écran d'accueil, avant la création du profil.
+const welcome = () => `
+  <section class="welcome">
+    <div class="welcome-top">
+      <span class="label">Ton année en 365 quêtes</span>
+      <h1>Ascension</h1>
+      <p>Transforme tes habitudes en quêtes. Gagne de l'XP, monte de niveau, débloque titres et succès.</p>
+    </div>
+    <button class="btn primary welcome-cta" data-act="start">Commencer l'aventure</button>
+  </section>`;
+
 function onboarding() {
   openSheet(`
   <form data-form="onboard">
@@ -745,6 +756,7 @@ const actions = {
   new: () => newChooser(),
   edit: id => habitForm(id),
   close: closeSheet,
+  start: () => onboarding(),
   skip: id => { closeSheet(); mutate(() => setEntry(ui.date, id, { s: 'skip' })); },
   unskip: id => { closeSheet(); mutate(() => setEntry(ui.date, id, null)); },
   delete: id => {
@@ -775,7 +787,7 @@ const actions = {
 
 document.addEventListener('click', e => {
   if (e.target.id === 'overlay' || e.target.closest('#overlay')) { $('overlay').hidden = true; return; }
-  if (e.target.id === 'sheet' && state.profile) return closeSheet();
+  if (e.target.id === 'sheet') return closeSheet();
   const el = e.target.closest('[data-act]');
   if (el) actions[el.dataset.act]?.(el.dataset.id, el);
 });
