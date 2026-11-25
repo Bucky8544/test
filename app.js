@@ -625,7 +625,7 @@ function viewProfile(s) {
   <h1 class="page-title">Profil</h1>
   <div class="card frame ${frameOf(s)}">
     <div class="row between" style="margin-bottom:12px"><span class="label">Joueur</span><span class="row" style="gap:6px">${s.bossWins ? `<span class="chip title">💀 ×${s.bossWins}</span>` : ''}<span class="chip">${rankIcon(RANKS[s.rank], 'chip-img')} Cadre ${RANKS[s.rank][0]}</span></span></div>
-    <div class="row"><div class="level-badge" style="width:56px;height:56px;border-radius:16px"><div><b style="font-size:24px">${s.level}</b></div></div>
+    <div class="row"><div class="avatar"><img src="assets/screens/avatar.webp" alt=""><span class="avatar-lvl" aria-label="Niveau ${s.level}">${s.level}</span></div>
       <div><div style="font-size:20px;font-weight:900">${esc(p.name)}</div><div class="muted small">Depuis le ${esc(parse(p.startDate).toLocaleDateString('fr-FR'))} · ${s.xp.toLocaleString('fr-FR')} XP</div>
         <div class="q-top" style="margin:6px 0 0"><span class="chip">${s.cls.icon} ${s.cls.name}</span>${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}${s.title ? `<span class="chip title">🎖️ ${s.title[1]}</span>` : ''}</div></div></div>
     ${s.slayer ? `<p class="muted small" style="margin-top:10px">Titre et cadre gagnés contre ${esc(s.slayer.name)}, gardés jusqu'à la fin du mois suivant.</p>` : ''}
