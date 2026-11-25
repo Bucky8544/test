@@ -1,18 +1,6 @@
 # Ascension — Images restantes
 
-38 images à générer. Version PDF : `prompts-images-restantes.pdf`.
-
-## A. Cartes de quêtes
-
-Format : 3:2 paysage (ex. 1536 × 1024) — export : 1200 × 800 px, WebP, < 150 Ko
-
-### A1 — ⭐ Générique
-
-Fichier : `assets/quests/generique.webp`
-
-```
-A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants walking up a long staircase toward a glowing orange sky, seen from behind, symbol of progress. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
-```
+37 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## B. Succès
 
