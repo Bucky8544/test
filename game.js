@@ -33,7 +33,7 @@ const G_ZONES = [
   ['Citadelle Noire', '#120a1a', '#3a1530', '#1a1020', ['👺', '👾', '🤖'], '😈'],
 ];
 // Sprites illustrés (assets/sprites/<id>.webp). Sans entrée, le personnage reste dessiné par l'app.
-const G_SPRITES = new Set(['hero', 'archer', 'priest', 'mage', 'guard']);
+const G_SPRITES = new Set(['hero', 'archer', 'priest', 'mage', 'guard', 'z1-rat']);
 // Noms de fichier des monstres, dans l'ordre des emojis de chaque zone, puis le boss.
 const G_FOE_FILES = [
   ['z1-rat', 'z1-serpent', 'z1-sanglier', 'z1-boss'], ['z2-araignee', 'z2-chauve-souris', 'z2-loup', 'z2-boss'], ['z3-grenouille', 'z3-crocodile', 'z3-scorpion', 'z3-boss'],
@@ -290,17 +290,17 @@ function frame(ts) {
         const h = s * 1.6, bob = Math.sin(t * 4 + x) * s * 0.02;
         if (u.id === 'hero' && u.aura) { const gl = c.createRadialGradient(x, u.y - h * 0.45, 2, x, u.y - h * 0.45, h * 0.6); gl.addColorStop(0, u.aura + '66'); gl.addColorStop(1, u.aura + '00'); c.fillStyle = gl; c.fillRect(x - h, u.y - h * 1.1, h * 2, h * 1.2); }
         c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, u.y, s * 0.42, s * 0.1, 0, 0, Math.PI * 2); c.fill();
-        c.drawImage(im, x - h / 2, u.y - h + h * 0.02 + bob, h, h);
-      } else drawChibi(c, x, u.y, s, u.look, t);
+        c.drawImage(im, x - h / 2, u.y - h + h * 0.02 + bob, h, h); u.top = u.y - h * 0.97;
+      } else { drawChibi(c, x, u.y, s, u.look, t); u.top = u.y - s * 1.32; }
     } else {
       const fs = u.boss ? s * 1.7 : s * 1.05;
       c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, u.y, fs * 0.4, fs * 0.09, 0, 0, Math.PI * 2); c.fill();
       const im = sprite(u.file), bob = Math.sin(t * 3 + u.i) * 2;
-      if (im) { const h = fs * 1.35; c.drawImage(im, x - h / 2, u.y - h + h * 0.03 + bob, h, h); }
-      else { c.font = `${fs}px serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#000'; c.fillText(u.icon, x, u.y - fs * 0.08 + bob); } // fillStyle opaque : sinon l'emoji hérite de l'ombre
+      if (im) { const h = fs * 1.35; c.drawImage(im, x - h / 2, u.y - h + h * 0.03 + bob, h, h); u.top = u.y - h * 0.95; }
+      else { c.font = `${fs}px serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#000'; c.fillText(u.icon, x, u.y - fs * 0.08 + bob); u.top = u.y - fs * 1.05; } // fillStyle opaque : sinon l'emoji hérite de l'ombre
     }
     if (u.flash > 0) { u.flash -= dt; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x, u.y - s * 0.6, s * 0.55, 0, Math.PI * 2); c.fill(); c.globalCompositeOperation = 'source-over'; }
-    if (u.alive) drawBar(c, x, u.y - (u.side === 'foe' ? (u.boss ? s * 1.85 : s * 1.2) : s * 1.4), u.boss ? 70 : 36, u.cur / u.max, u.side === 'ally' ? '#46d37a' : '#ff5a4f');
+    if (u.alive) drawBar(c, x, (u.top ?? u.y - s * 1.4) - 8, u.boss ? 70 : 36, u.cur / u.max, u.side === 'ally' ? '#46d37a' : '#ff5a4f');
     c.globalAlpha = 1;
   }
   // effets
