@@ -400,11 +400,11 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ## D. Icônes d'attributs
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : 128 × 128 px, PNG fond transparent
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir ou blanc uni : le détourage est fait à l'intégration
 
 ### D1 — Corps
 
-Fichier : `assets/attrs/corps.png`
+Fichier : `assets/attrs/corps.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a flexed arm / dumbbell symbol, coral red (#ff6b6b).
@@ -412,7 +412,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D2 — Esprit
 
-Fichier : `assets/attrs/esprit.png`
+Fichier : `assets/attrs/esprit.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a lotus flower symbol, turquoise (#2ee6c8).
@@ -420,7 +420,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D3 — Discipline
 
-Fichier : `assets/attrs/discipline.png`
+Fichier : `assets/attrs/discipline.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a shield with a padlock symbol, violet (#9d85ff).
@@ -428,7 +428,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D4 — Savoir
 
-Fichier : `assets/attrs/savoir.png`
+Fichier : `assets/attrs/savoir.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: an open book symbol, amber yellow (#ffc857).
@@ -436,7 +436,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D5 — Social
 
-Fichier : `assets/attrs/social.png`
+Fichier : `assets/attrs/social.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: two hands shaking symbol, sky blue (#5cc8ff).

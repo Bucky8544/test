@@ -33,6 +33,9 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
 // Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
 const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10']);
 // Emblèmes de rang illustrés (fichiers dans assets/ranks/, par nom de rang en minuscules). Sans entrée, le rang garde son emoji.
+// Icônes d'attributs illustrées (fichiers dans assets/attrs/). Sans entrée, l'attribut garde son emoji.
+const ATTR_ART = new Set(['corps']);
+const attrIcon = id => (ATTR_ART.has(id) ? `<img class="attr-img" src="assets/attrs/${id}.webp" alt="">` : ATTRS[id].icon);
 const RANK_ART = new Set(['bronze', 'argent', 'or', 'platine', 'diamant', 'legende']);
 const rankKey = r => r[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rankIcon = (r, cls = 'medal-img') => (RANK_ART.has(rankKey(r)) ? `<img class="${cls}" src="assets/ranks/${rankKey(r)}.webp" alt="">` : r[2]);
@@ -569,7 +572,7 @@ function viewStats(s) {
   <div class="card">
     <span class="label">Attributs</span>
     ${radar(s.attrs)}
-    ${Object.entries(ATTRS).map(([id, a]) => `<div class="stat-row" style="--c:${a.color}"><span>${a.icon}</span><span class="name">${a.label}</span><span class="n">${s.attrs[id] || 0}</span></div>`).join('')}
+    ${Object.entries(ATTRS).map(([id, a]) => `<div class="stat-row" style="--c:${a.color}"><span>${attrIcon(id)}</span><span class="name">${a.label}</span><span class="n">${s.attrs[id] || 0}</span></div>`).join('')}
   </div>
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">XP / jour · 14 jours</span>
@@ -601,7 +604,7 @@ function radar(attrs) {
     ${[1, 0.66, 0.33].map(f => `<polygon points="${poly(R * f)}" fill="none" stroke="#3a342d"/>`).join('')}
     ${ids.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${C}" y1="${C}" x2="${x}" y2="${y}" stroke="#3a342d"/>`; }).join('')}
     <polygon points="${val}" fill="rgba(255,106,0,.35)" stroke="#ff6a00" stroke-width="2"/>
-    ${ids.map((a, i) => { const [x, y] = pt(i, R + 18); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16">${ATTRS[a].icon}</text>`; }).join('')}
+    ${ids.map((a, i) => { const [x, y] = pt(i, R + 18); return ATTR_ART.has(a) ? `<image href="assets/attrs/${a}.webp" x="${x - 10}" y="${y - 10}" width="20" height="20"/>` : `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16">${ATTRS[a].icon}</text>`; }).join('')}
   </svg>`;
 }
 
@@ -680,7 +683,7 @@ function habitForm(id, type) {
     <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="40" value="${esc(h.name)}" placeholder="${ph}" autocomplete="off"></label>
     <label class="field"><span class="label">Détail (optionnel)</span><input class="input" name="note" maxlength="60" value="${esc(h.note)}" autocomplete="off"></label>
     <div class="field"><span class="label">Icône</span><div class="choices emoji">${emojis.map(e => choice('icon', e, e, e === h.icon)).join('')}</div></div>
-    <div class="field"><span class="label">Attribut renforcé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${a.icon} ${a.label}`, k === h.attr)).join('')}</div></div>
+    <div class="field"><span class="label">Attribut renforcé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${attrIcon(k)} ${a.label}`, k === h.attr)).join('')}</div></div>
     ${type !== 'abstain' && !camp ? `<div class="field"><span class="label">Difficulté</span><div class="choices">${Object.entries(DIFF).map(([xp, l]) => choice('xp', xp, `${l} · ${xp} XP`, +xp === h.xp)).join('')}</div></div>` : ''}
     ${type === 'daily' && !camp ? `<div class="field"><span class="label">Jours</span><div class="choices">${DAY_ORDER.map(d => choice('days', d, DAYS[d], h.days.includes(d), 'checkbox')).join('')}</div></div>` : ''}
     ${type === 'weekly' ? `<div class="field"><span class="label">Combien de fois par semaine</span><div class="choices">${[1, 2, 3, 4, 5, 6].map(n => choice('perWeek', n, `${n}×`, n === h.perWeek)).join('')}</div>
@@ -1169,7 +1172,7 @@ function recapSheet() {
     </div>
     <div class="q-top" style="margin-top:14px">
       <span class="chip">🔥 Meilleure série en cours : ${s.streak} j</span>
-      ${w.top ? `<span class="chip attr" style="--c:${ATTRS[w.top].color}">${ATTRS[w.top].icon} Attribut le plus travaillé : ${ATTRS[w.top].label}</span>` : ''}
+      ${w.top ? `<span class="chip attr" style="--c:${ATTRS[w.top].color}">${attrIcon(w.top)} Attribut le plus travaillé : ${ATTRS[w.top].label}</span>` : ''}
     </div>
     <p style="margin-top:14px;font-weight:700">${!w.quests ? 'Semaine blanche. On repart de zéro cette semaine.' : w.xp >= p.xp ? 'Semaine en progrès. Continue comme ça.' : 'Semaine en retrait. Reprends la main cette semaine.'}</p>
     <div class="actions"><button class="btn primary" data-act="close">C'est parti</button></div>`);
@@ -1415,7 +1418,7 @@ function focusSheet() {
   <form data-form="focus">
     <h2>🎯 Mode concentration</h2>
     <p class="muted small" style="margin-top:4px">${FOCUS_MIN} min sans distraction, téléphone posé. Chaque bloc terminé rapporte +${FOCUS_XP} XP (${FOCUS_MAX} blocs max par jour).</p>
-    <div class="field"><span class="label">Attribut travaillé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${a.icon} ${a.label}`, k === 'discipline')).join('')}</div></div>
+    <div class="field"><span class="label">Attribut travaillé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${attrIcon(k)} ${a.label}`, k === 'discipline')).join('')}</div></div>
     <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">Lancer ${FOCUS_MIN} min</button></div>
   </form>`);
 }
