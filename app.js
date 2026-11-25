@@ -30,6 +30,8 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
   '⏰': ['reveil', 38], '🏃': ['course', 15], '🚿': ['douche', 18], '💧': ['eau', 14], '✍️': ['journal', 24], '📚': ['lecture', 28],
   '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20], '💻': ['travail', 16], '🎸': ['musique', 22], '🛏️': ['sommeil', 42], '📵': ['ecran', 18], '🤝': ['proches', 34], '🧹': ['menage', 30], '💰': ['budget', 32], '🌍': ['langues', 30], '⭐': ['generique', 30],
 };
+// Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
+const ACH_ART = new Set(['first']);
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 // Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
 const CATCHUP = {
@@ -604,7 +606,10 @@ function viewAch() {
   return `
   <p class="muted" style="margin-top:14px">Tu as débloqué <b style="color:var(--text)">${n} / ${ACHIEVEMENTS.length}</b> succès</p>
   <div class="bar" style="margin-top:12px"><i style="width:${(n / ACHIEVEMENTS.length) * 100}%"></i></div>
-  <div class="ach-grid">${ACHIEVEMENTS.map(([id, e, name, desc]) => `<div class="ach ${state.unlocked[id] ? '' : 'locked'}"><span class="e">${e}</span><b>${name}</b><span class="d">${desc}</span></div>`).join('')}</div>`;
+  <div class="ach-grid">${ACHIEVEMENTS.map(([id, e, name, desc]) => {
+    const art = state.unlocked[id] && ACH_ART.has(id);
+    return `<div class="ach ${state.unlocked[id] ? '' : 'locked'} ${art ? 'art' : ''}">${art ? `<img class="ach-img" src="assets/achievements/${id}.webp" alt="" loading="lazy">` : `<span class="e">${e}</span>`}<b>${name}</b><span class="d">${desc}</span></div>`;
+  }).join('')}</div>`;
 }
 
 function viewProfile(s) {
