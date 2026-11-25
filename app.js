@@ -31,7 +31,7 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
   '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20], '💻': ['travail', 16], '🎸': ['musique', 22], '🛏️': ['sommeil', 42], '📵': ['ecran', 18], '🤝': ['proches', 34], '🧹': ['menage', 30], '💰': ['budget', 32], '🌍': ['langues', 30], '⭐': ['generique', 30],
 };
 // Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
-const ACH_ART = new Set(['first', 'd10', 'd100']);
+const ACH_ART = new Set(['first', 'd10', 'd100', 'd500']);
 const RANKS = [['Bronze', 0, '🥉'], ['Argent', 300, '🥈'], ['Or', 800, '🥇'], ['Platine', 1600, '💠'], ['Diamant', 2800, '💎'], ['Légende', 4500, '👑']];
 // Quêtes de rattrapage, par attribut de la quête ratée : [icône, nom]
 const CATCHUP = {
