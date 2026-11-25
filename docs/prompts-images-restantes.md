@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-7 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+6 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## D. Icônes d'attributs
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir ou blanc uni : le détourage est fait à l'intégration
 
-### D1 — Esprit
-
-Fichier : `assets/attrs/esprit.webp`
-
-```
-Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a lotus flower symbol, turquoise (#2ee6c8).
-```
-
-### D2 — Discipline
+### D1 — Discipline
 
 Fichier : `assets/attrs/discipline.webp`
 
@@ -22,7 +14,7 @@ Fichier : `assets/attrs/discipline.webp`
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a shield with a padlock symbol, violet (#9d85ff).
 ```
 
-### D3 — Savoir
+### D2 — Savoir
 
 Fichier : `assets/attrs/savoir.webp`
 
@@ -30,7 +22,7 @@ Fichier : `assets/attrs/savoir.webp`
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: an open book symbol, amber yellow (#ffc857).
 ```
 
-### D4 — Social
+### D3 — Social
 
 Fichier : `assets/attrs/social.webp`
 
