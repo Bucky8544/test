@@ -1,18 +1,6 @@
 # Ascension — Images restantes
 
-4 images à générer. Version PDF : `prompts-images-restantes.pdf`.
-
-## D. Icônes d'attributs
-
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir ou blanc uni : le détourage est fait à l'intégration
-
-### D1 — Social
-
-Fichier : `assets/attrs/social.webp`
-
-```
-Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: two hands shaking symbol, sky blue (#5cc8ff).
-```
+3 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## E. Écrans spéciaux
 
