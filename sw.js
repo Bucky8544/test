@@ -1,6 +1,6 @@
 // Cache hors-ligne : on sert le cache puis on le rafraîchit en arrière-plan.
-const CACHE = 'ascension-v54';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts/archivo.woff2', 'assets/screens/accueil.webp'];
+const CACHE = 'ascension-v55';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts/archivo.woff2', 'assets/screens/accueil.webp', 'assets/screens/niveau.webp'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

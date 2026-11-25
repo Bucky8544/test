@@ -742,7 +742,7 @@ function toast(msg, gold) {
   setTimeout(() => el.remove(), 2900);
 }
 function levelUp(level) {
-  $('overlay').innerHTML = `<div><h2>Niveau supérieur</h2><div class="lv">${level}</div><p>Touche pour continuer</p></div>`;
+  $('overlay').innerHTML = `<div><h2>Niveau supérieur</h2><div class="lv">${level}</div></div><p>Touche pour continuer</p>`;
   $('overlay').hidden = false;
 }
 
