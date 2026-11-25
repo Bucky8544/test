@@ -1,20 +1,12 @@
 # Ascension — Images restantes
 
-12 images à générer. Version PDF : `prompts-images-restantes.pdf`.
+11 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## C. Emblèmes de rang
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
 
-### C1 — Or
-
-Fichier : `assets/ranks/or.webp`
-
-```
-Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of shining gold, wide wings, orange gem, small crown detail.
-```
-
-### C2 — Platine
+### C1 — Platine
 
 Fichier : `assets/ranks/platine.webp`
 
@@ -22,7 +14,7 @@ Fichier : `assets/ranks/platine.webp`
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of bright platinum with teal accents, large layered wings, turquoise gem.
 ```
 
-### C3 — Diamant
+### C2 — Diamant
 
 Fichier : `assets/ranks/diamant.webp`
 
@@ -30,7 +22,7 @@ Fichier : `assets/ranks/diamant.webp`
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of faceted diamond crystal with blue glow, large sharp wings, brilliant white gem.
 ```
 
-### C4 — Légende
+### C3 — Légende
 
 Fichier : `assets/ranks/legende.webp`
 
