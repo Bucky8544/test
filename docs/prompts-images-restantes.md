@@ -1,18 +1,6 @@
 # Ascension — Images restantes
 
-15 images à générer. Version PDF : `prompts-images-restantes.pdf`.
-
-## B. Succès
-
-Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, WebP, < 80 Ko
-
-### B1 — Efficace
-
-Fichier : `assets/achievements/once10.webp`
-
-```
-A hero slicing through a swirl of floating paper scrolls with one swift sword strike. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
+14 images à générer. Version PDF : `prompts-images-restantes.pdf`.
 
 ## C. Emblèmes de rang
 
