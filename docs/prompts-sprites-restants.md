@@ -1,18 +1,6 @@
 # Ascension — Sprites de l'Arène
 
-5 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
-
-## G7. Abysses (vagues 61 à 70)
-
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
-
-### G7.4 — Léviathan (boss)
-
-Fichier : `assets/sprites/z7-boss.webp`
-
-```
-A giant ancient sea leviathan whale with barnacles and glowing runes. Chibi fantasy game sprite, cute super-deformed proportions with a big head (about 40% of the height), full body from head to feet, ready battle stance, clean cel shading, thick dark outline, warm orange rim light, character centered with the feet near the bottom edge, plain solid pure white background, square format. No text, no letters, no logo, no watermark. The creature faces left, three-quarter side view, larger and more detailed than a regular monster, imposing boss presence, glowing eyes.
-```
+4 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
 
 ## G8. Citadelle Noire (vagues 71 à 80)
 
