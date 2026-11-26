@@ -33,7 +33,7 @@ const G_ZONES = [
   ['Citadelle Noire', '#120a1a', '#3a1530', '#1a1020', ['👺', '👾', '🤖'], '😈'],
 ];
 // Sprites illustrés (assets/sprites/<id>.webp). Sans entrée, le personnage reste dessiné par l'app.
-const G_SPRITES = new Set(['hero', 'archer', 'priest', 'mage', 'guard', 'z1-rat', 'z1-serpent', 'z1-sanglier', 'z1-boss', 'z2-araignee', 'z2-chauve-souris', 'z2-loup', 'z2-boss', 'z3-grenouille', 'z3-crocodile', 'z3-scorpion', 'z3-boss', 'z4-squelette', 'z4-zombie', 'z4-fantome', 'z4-boss', 'z5-aigle', 'z5-belier', 'z5-troll']);
+const G_SPRITES = new Set(['hero', 'archer', 'priest', 'mage', 'guard', 'z1-rat', 'z1-serpent', 'z1-sanglier', 'z1-boss', 'z2-araignee', 'z2-chauve-souris', 'z2-loup', 'z2-boss', 'z3-grenouille', 'z3-crocodile', 'z3-scorpion', 'z3-boss', 'z4-squelette', 'z4-zombie', 'z4-fantome', 'z4-boss', 'z5-aigle', 'z5-belier', 'z5-troll', 'z5-boss']);
 // Noms de fichier des monstres, dans l'ordre des emojis de chaque zone, puis le boss.
 const G_FOE_FILES = [
   ['z1-rat', 'z1-serpent', 'z1-sanglier', 'z1-boss'], ['z2-araignee', 'z2-chauve-souris', 'z2-loup', 'z2-boss'], ['z3-grenouille', 'z3-crocodile', 'z3-scorpion', 'z3-boss'],
