@@ -1,18 +1,10 @@
 # Ascension — Sprites de l'Arène
 
-16 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
+15 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
 
 ## G5. Pics Gelés (vagues 41 à 50)
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
-
-### G5.1 — Aigle des neiges
-
-Fichier : `assets/sprites/z5-aigle.webp`
-
-```
-A fierce white mountain eagle with spread wings. Chibi fantasy game sprite, cute super-deformed proportions with a big head (about 40% of the height), full body from head to feet, ready battle stance, clean cel shading, thick dark outline, warm orange rim light, character centered with the feet near the bottom edge, plain solid pure white background, square format. No text, no letters, no logo, no watermark. The creature faces left, three-quarter side view, slightly menacing but cute.
-```
 
 ### G5.2 — Bélier
 
