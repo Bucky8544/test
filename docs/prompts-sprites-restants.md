@@ -1,18 +1,10 @@
 # Ascension — Sprites de l'Arène
 
-12 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
+11 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
 
 ## G6. Cœur du Volcan (vagues 51 à 60)
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
-
-### G6.1 — Salamandre
-
-Fichier : `assets/sprites/z6-salamandre.webp`
-
-```
-A lava lizard with glowing orange cracks in its black skin. Chibi fantasy game sprite, cute super-deformed proportions with a big head (about 40% of the height), full body from head to feet, ready battle stance, clean cel shading, thick dark outline, warm orange rim light, character centered with the feet near the bottom edge, plain solid pure white background, square format. No text, no letters, no logo, no watermark. The creature faces left, three-quarter side view, slightly menacing but cute.
-```
 
 ### G6.2 — Ogre cornu
 
