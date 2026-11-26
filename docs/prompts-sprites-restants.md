@@ -4,7 +4,7 @@
 
 ## G4. Cimetière Oublié (vagues 31 à 40)
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
 
 ### G4.4 — Seigneur vampire (boss)
 
@@ -16,7 +16,7 @@ An elegant vampire lord with a high-collared red and black cape and pale skin. C
 
 ## G5. Pics Gelés (vagues 41 à 50)
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
 
 ### G5.1 — Aigle des neiges
 
@@ -52,7 +52,7 @@ A massive stone golem made of frosted rocks with glowing blue cracks. Chibi fant
 
 ## G6. Cœur du Volcan (vagues 51 à 60)
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
 
 ### G6.1 — Salamandre
 
@@ -88,7 +88,7 @@ A fearsome red fire dragon with spread wings and smoke from its nostrils. Chibi 
 
 ## G7. Abysses (vagues 61 à 70)
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
 
 ### G7.1 — Calmar
 
@@ -124,7 +124,7 @@ A giant ancient sea leviathan whale with barnacles and glowing runes. Chibi fant
 
 ## G8. Citadelle Noire (vagues 71 à 80)
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
 
 ### G8.1 — Gobelin masqué
 
