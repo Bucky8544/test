@@ -1,18 +1,10 @@
 # Ascension — Sprites de l'Arène
 
-7 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
+6 images à générer. Version PDF : `prompts-sprites-restants.pdf`.
 
 ## G7. Abysses (vagues 61 à 70)
 
 Format : 1:1 carré (ex. 1024 × 1024) — export : Fond blanc uni : le détourage est fait à l'intégration
-
-### G7.2 — Pieuvre
-
-Fichier : `assets/sprites/z7-pieuvre.webp`
-
-```
-A purple octopus with curling tentacles and big eyes. Chibi fantasy game sprite, cute super-deformed proportions with a big head (about 40% of the height), full body from head to feet, ready battle stance, clean cel shading, thick dark outline, warm orange rim light, character centered with the feet near the bottom edge, plain solid pure white background, square format. No text, no letters, no logo, no watermark. The creature faces left, three-quarter side view, slightly menacing but cute.
-```
 
 ### G7.3 — Requin
 
