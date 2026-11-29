@@ -109,6 +109,75 @@ const talentSpent = () => Object.values(state.game.talents || {}).reduce((a, b) 
 const branchSpent = br => G_TALENTS.filter(t => t[1] === br).reduce((a, t) => a + tRank(t[0]), 0);
 const TALENT_RESET = 100; // or
 
+
+/* ---------- familier ----------
+   Il grandit avec ta série globale : la meilleure série atteinte fixe son stade (il ne rapetisse jamais).
+   Si la série en cours retombe sous 3 jours, il boude et son bonus est divisé par deux. */
+const PET_SPECIES = {
+  dragon: ['Dragon', ['🥚', '🦎', '🐲', '🐉'], 'Crache du feu sur tes excuses.'],
+  griffon: ['Griffon', ['🥚', '🐣', '🐥', '🦅'], 'Veille sur toi depuis les cimes.'],
+  kraken: ['Kraken', ['🥚', '🦐', '🦑', '🐙'], 'Emporte tes mauvaises habitudes au fond des mers.'],
+};
+const PET_STAGES = [[0, 'Œuf', 0], [7, 'Bébé', 0.03], [30, 'Jeune', 0.06], [100, 'Adulte', 0.1]]; // [série, nom, bonus ATQ et PV]
+const petStage = best => PET_STAGES.findLastIndex(x => best >= x[0]);
+function petInfo(s = compute()) {
+  const p = state.game.pet;
+  if (!p) return null;
+  const best = Math.max(p.best || 0, s.gstreak), st = petStage(best), sad = st > 0 && s.gstreak < 3;
+  const next = PET_STAGES[st + 1];
+  return { ...p, best, st, sad, icon: PET_SPECIES[p.sp][1][st], stage: PET_STAGES[st][1], bonus: PET_STAGES[st][2] * (sad ? 0.5 : 1), next, streak: s.gstreak };
+}
+// Appelé à chaque rendu : mémorise la meilleure série et annonce les évolutions.
+function petCheck() {
+  const p = state.game?.pet;
+  if (!p || !state.profile) return;
+  const g = globalStreak();
+  if (g > (p.best || 0)) {
+    const before = petStage(p.best || 0); p.best = g; save();
+    const after = petStage(g);
+    if (after > before) setTimeout(() => toast(`${PET_SPECIES[p.sp][1][after]} ${p.name} évolue : ${PET_STAGES[after][1]} ! (+${Math.round(PET_STAGES[after][2] * 100)} % ATQ et PV dans l'Arène)`, true));
+  }
+}
+window.petCheck = petCheck;
+function petCard(s) {
+  const p = petInfo(s);
+  if (!p) return `<div class="card pet-card">
+    <span class="label">Familier</span>
+    <p style="margin-top:6px"><b>Un œuf t'attend.</b> <span class="muted small">Il éclot après 7 jours de série, puis grandit à 30 et 100 jours, et renforce ton équipe à chaque stade.</span></p>
+    <div class="pet-pick">${Object.entries(PET_SPECIES).map(([id, [n, e, d]]) => `<button class="pet-opt" data-act="petPick" data-id="${id}"><span>${e[3]}</span><b>${n}</b><span class="small muted">${d}</span></button>`).join('')}</div>
+  </div>`;
+  const pct = p.next ? Math.min(1, p.best / p.next[0]) : 1;
+  return `<div class="card pet-card">
+    <div class="row" style="gap:14px">
+      <span class="pet-ico ${p.sad ? 'sad' : ''} st${p.st}">${p.icon}</span>
+      <div style="flex:1;min-width:0">
+        <span class="label" style="display:block">Familier · ${p.stage}</span>
+        <b class="pet-name">${esc(p.name)}</b> <button class="link" data-act="petName">✏️</button>
+        <span class="small ${p.sad ? 'bad-txt' : 'muted'}" style="display:block">${p.sad ? `😢 Il boude : ta série est retombée. Bonus réduit de moitié jusqu'à 3 jours de série.` : p.bonus ? `+${Math.round(p.bonus * 100)} % d'ATQ et de PV pour l'équipe` : 'Garde ta série pour le faire éclore.'}</span>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct * 100}%"></i></div>
+    <div class="row between small muted" style="margin-top:4px"><span>Meilleure série : ${p.best} j · en cours : ${p.streak} j</span><span>${p.next ? `${p.next[1]} à ${p.next[0]} j ${PET_SPECIES[p.sp][1][p.st + 1]}` : 'Stade final atteint'}</span></div>
+  </div>`;
+}
+function petNameSheet(sp) {
+  const p = state.game.pet, def = sp ? { dragon: 'Braise', griffon: 'Aube', kraken: 'Abysse' }[sp] : p.name;
+  openSheet(`<form data-form="pet" data-id="${sp || ''}">
+    <h2>${sp ? `${PET_SPECIES[sp][1][0]} Ton œuf de ${PET_SPECIES[sp][0].toLowerCase()}` : '✏️ Renommer ton familier'}</h2>
+    <label class="field"><span class="label">Son nom</span><input class="input" name="name" required maxlength="16" value="${esc(def)}" autocomplete="off"></label>
+    <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">${sp ? 'Adopter' : 'Enregistrer'}</button></div>
+  </form>`);
+}
+document.addEventListener('submit', e => {
+  if (e.target.dataset.form !== 'pet') return;
+  e.preventDefault();
+  const name = new FormData(e.target).get('name').trim(), sp = e.target.dataset.id;
+  if (!name) return;
+  if (sp) { state.game.pet = { sp, name, best: globalStreak(), since: today() }; toast(`${PET_SPECIES[sp][1][0]} ${name} rejoint ton aventure !`, true); }
+  else state.game.pet.name = name;
+  save(); closeSheet(); render();
+});
+
 /* ---------- objets ---------- */
 function itemStats(slot, tier, L) {
   const v = (2 + L * 0.8) * G_TIERS[tier][3];
@@ -179,6 +248,9 @@ function teamOf(L, gear) {
     team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round(((bAtk + g.atk * 0.5) * s.atk + (w?.atk || 0)) * m), hp: Math.round(((bHp + g.hp * 0.5) * s.hp + (w?.hp || 0)) * m), cd: s.cd,
       look: { skin: '#f1c7a1', ...s.look }, fx: { ...(w?.fx || {}) }, clvl: cl });
   }
+  // familier
+  const pet = petInfo();
+  if (pet?.bonus) for (const u of team) { u.atk = Math.round(u.atk * (1 + pet.bonus)); u.hp = Math.round(u.hp * (1 + pet.bonus)); }
   // talents
   const hero = team[0];
   hero.atk = Math.round(hero.atk * (1 + tVal('force') / 100));
@@ -380,6 +452,7 @@ function drawBar(c, x, y, w, ratio, col) {
 /* ---------- boucle de jeu en direct ---------- */
 const arena = { battle: null, raf: 0, intro: 0, outro: 0, fx: [], last: 0, retry: false, seen: 0 };
 function newBattle() {
+  const pi = petInfo(); arena.pet = pi ? { icon: pi.icon, st: pi.st } : null;
   const g = gstate(), L = compute().level;
   const stage = arena.retry ? Math.max(1, g.best) : g.best + 1; // après une défaite : une vague déjà gagnée, puis on retente
   arena.battle = new Battle(stage, teamOf(L, g.gear), 'live' + Date.now());
@@ -447,6 +520,13 @@ function frame(ts) {
   // unités
   const s = Math.min(46, H * 0.2), t = ts / 1000;
   const units = [...b.allies, ...b.foes].sort((a, b2) => a.y - b2.y);
+  const petU = arena.pet, heroU = b.allies.find(u => u.id === 'hero');
+  if (petU && heroU) { // le familier suit le héros en flottant
+    const ps = s * (0.45 + 0.12 * petU.st);
+    c.font = `${ps}px serif`; c.textAlign = 'center'; c.globalAlpha = heroU.alive ? 1 : 0.4;
+    c.fillText(petU.icon, heroU.x - s * 0.75, heroU.y - s * 1.25 + Math.sin(t * 2.2) * 4);
+    c.globalAlpha = 1;
+  }
   for (const u of units) {
     if (!u.alive && (u.fade = (u.fade ?? 1) - dt * 2) <= 0) continue;
     let x = u.x;
@@ -498,6 +578,7 @@ function startArena() {
 /* ---------- écran ---------- */
 function viewGame(s) {
   const g = gstate(), L = s.level, team = teamOf(L, g.gear), hero = team[0], gt = gearTotals(g.gear);
+  const pi = petInfo(s); arena.pet = pi ? { icon: pi.icon, st: pi.st } : null; // affiché tout de suite, sans attendre le prochain combat
   setTimeout(startArena);
   const free = talentPoints(L) - talentSpent();
   const tabs = `<div class="tabs scroll" style="margin-top:12px">${[['team', 'Équipe'], ['dungeon', 'Donjon'], ['talents', `Talents${free > 0 ? ` <b>${free}</b>` : ''}`], ['forge', 'Forge']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}</div>`;
@@ -547,7 +628,7 @@ function viewGame(s) {
       <button class="btn block" style="margin-top:12px" data-act="reroll" ${s.coins >= rerollCost(L) ? '' : 'disabled'}>🎲 Renouveler le stock · ${rerollCost(L)} 🪙</button>
     </div>`;
   }
-  return head + extra + `
+  return head + petCard(s) + extra + `
   <div class="card">
     <span class="label">Équipement · ${Object.keys(g.gear).length} / ${G_SLOTS.length}</span>
     <div class="gear-grid">${G_SLOTS.map(([id, name, icon]) => { const it = g.gear[id]; return `<div class="gear-slot ${it ? '' : 'empty'}" style="--r:${it ? G_TIERS[it.tier][2] : 'var(--line)'}">
@@ -666,6 +747,8 @@ function equipItem(item) {
 }
 Object.assign(actions, {
   gameTab: id => { ui.game = id; render(); },
+  petPick: sp => petNameSheet(sp),
+  petName: () => petNameSheet(),
   dungeonFight: i => {
     const { d, floors } = dungeonInfo(), f = floors[+i], g = gstate(), L = compute().level;
     if (!f || !f.open || f.cleared || (f.i && !floors[f.i - 1].cleared)) return;

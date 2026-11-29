@@ -485,3 +485,16 @@ h1, h2, h3, p { margin: 0; }
 .floor-foes img, .floor-foes span { width: 34px; height: 34px; object-fit: contain; margin-right: -14px; font-size: 24px; display: grid; place-items: center; }
 .floor.boss .floor-foes img { width: 52px; height: 52px; }
 .floor .t { flex: 1; min-width: 0; }
+
+/* familier */
+.pet-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.pet-opt { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 6px; border-radius: var(--radius); background: var(--surface2); border: 1.5px solid var(--line); color: var(--text); }
+.pet-opt > span:first-child { font-size: 34px; }
+.pet-opt:active { transform: scale(.97); }
+.pet-ico { font-size: 34px; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%); animation: petbob 2.4s ease-in-out infinite; flex: none; }
+.pet-ico.st2 { font-size: 40px; } .pet-ico.st3 { font-size: 46px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%); }
+.pet-ico.sad { filter: grayscale(.6); animation: none; opacity: .8; }
+@keyframes petbob { 50% { transform: translateY(-4px); } }
+.pet-name { font-size: 20px; font-weight: 900; font-stretch: var(--wide); }
+.bad-txt { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .pet-ico { animation: none; } }
