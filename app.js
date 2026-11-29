@@ -160,6 +160,18 @@ const ACHIEVEMENTS = [
   ['camp', '🗺️', 'Explorateur', 'Terminer une campagne', s => s.campDone >= 1],
   ['focus', '🎯', 'Concentré', '10 blocs de concentration', s => s.focus >= 10],
   ['once10', '📌', 'Efficace', '10 quêtes uniques terminées', s => s.onceDone >= 10],
+  // journal d'humeur
+  ['mood7', '🌤️', 'Introspection', '7 jours d\'humeur notés', s => s.moodDays >= 7],
+  ['mood30', '📔', 'Journal de bord', '30 jours d\'humeur notés', s => s.moodDays >= 30],
+  ['mood100', '🧘', 'Sage', '100 jours d\'humeur notés', s => s.moodDays >= 100],
+  ['notes20', '✍️', 'Plume', '20 notes écrites dans le journal', s => s.moodNotes >= 20],
+  // quiz du jour
+  ['quiz1', '💡', 'Curieux', 'Terminer un quiz du jour', s => s.quizDays >= 1],
+  ['quizs7', '📚', 'Assidu', 'Quiz du jour 7 jours de suite', s => s.quizStreak >= 7],
+  ['quizp10', '🎓', 'Érudit', '10 quiz sans faute', s => s.quizPerfect >= 10],
+  ['quiz100', '🦉', 'Encyclopédie', '100 bonnes réponses au quiz', s => s.quizGood >= 100],
+  ['cap50', '🗺️', 'Globe-trotteur', '50 capitales trouvées au quiz', s => s.capitals >= 50],
+  ['script10', '🔤', 'Polyglotte', '10 écritures du monde reconnues', s => s.scripts >= 10],
 ];
 
 /* ---------- dates ---------- */
@@ -356,6 +368,23 @@ function compute() {
   s.seasonXp = Math.max(0, Object.entries(s.perDay).reduce((a, [k, v]) => a + (k.startsWith(t.slice(0, 7)) ? v : 0), 0));
   s.rank = RANKS.findLastIndex(r => s.seasonXp >= r[1]);
   s.dayNum = state.profile ? diffDays(today(), state.profile.startDate) + 1 : 1;
+  // journal et quiz (pour les succès)
+  const moods = Object.values(state.mood);
+  s.moodDays = moods.filter(m => m.m && m.e).length; s.moodNotes = moods.filter(m => m.n).length;
+  Object.assign(s, { quizDays: 0, quizPerfect: 0, quizGood: 0, quizStreak: 0, capitals: 0, scripts: 0 });
+  {
+    let run = 0, prev = '';
+    const caps = new Set(), scr = new Set();
+    for (const k of Object.keys(state.quiz).sort()) {
+      const d = state.quiz[k], done = d.ans.length >= d.ids.length, good = d.ans.filter(a => a === 0).length;
+      s.quizGood += good;
+      d.ids.forEach((id, j) => { if (d.ans[j] === 0 && typeof id === 'string') { const [, n, t] = id.match(/^w(\d+)([cpe])$/) || []; if (t === 'e') scr.add(n); else if (t) caps.add(n); } });
+      if (!done) continue;
+      s.quizDays++; if (good === d.ids.length) s.quizPerfect++;
+      run = prev && addDays(prev, 1) === k ? run + 1 : 1; prev = k; s.quizStreak = Math.max(s.quizStreak, run);
+    }
+    s.capitals = caps.size; s.scripts = scr.size;
+  }
   return s;
 }
 
@@ -1905,7 +1934,7 @@ Object.assign(actions, {
     const was = cur.m && cur.e;
     cur[key] = n; cur.t = Date.now();
     if (!was && cur.m && cur.e) { ui.moodOpen = false; toast(`${MOODS[cur.m - 1][0]} Journal mis à jour`); }
-    save(); render();
+    mutate(() => {});
   },
   moodOpen: () => { ui.moodOpen = !ui.moodOpen; render(); },
   moodNote: () => moodSheet(),
@@ -1922,8 +1951,7 @@ document.addEventListener('submit', e => {
   cur.t = Date.now();
   if (n) cur.n = n; else delete cur.n;
   ui.moodOpen = false;
-  if (!Object.keys(cur).some(x => x !== 't')) delete state.mood[k];
-  save(); closeSheet(); render();
+  closeSheet(); mutate(() => {}); // mutate : sauvegarde, rendu et succès
 });
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
