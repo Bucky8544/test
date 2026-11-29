@@ -1856,7 +1856,8 @@ function moodChart(days) {
 function viewMood() {
   const t = today(), days = moodDays();
   const cta = moodOf(t)?.m && moodOf(t)?.e ? '' : `<button class="btn primary block" style="margin-top:14px" data-act="moodToday">${moodOf(t) ? 'Compléter' : 'Noter'} mon humeur du jour</button>`;
-  if (days.length < 1) return `${cta}<div class="empty"><span class="e">🌤️</span>Note ton humeur et ton énergie chaque jour depuis l'écran des quêtes.<br>Après quelques jours, tu verras ici ce qui te fait du bien.</div>`;
+  const edit = cta ? '' : `<button class="btn block" style="margin-top:14px" data-act="moodToday">✏️ Modifier mon humeur du jour</button>`;
+  if (days.length < 1) return `${cta}<div class="empty"><span class="e">🌤️</span>Note ton humeur et ton énergie chaque jour, ici ou depuis l'écran des quêtes.<br>Après quelques jours, tu verras ici ce qui te fait du bien.</div>`;
   const last = n => Array.from({ length: n }, (_, i) => addDays(t, i - n + 1));
   const wk = last(7).filter(k => days.includes(k)), pw = last(14).slice(0, 7).filter(k => days.includes(k));
   const a = (ks, key) => avg(ks.map(k => state.mood[k][key]));
@@ -1868,7 +1869,7 @@ function viewMood() {
   const perf = splitBy(days.filter(k => k < t && dueList(k).length), isPerfect);
   const notes = days.filter(k => state.mood[k].n).reverse().slice(0, 8);
   const sleepy = days.length >= 5 && a(days.slice(-5), 'e') <= 2.2;
-  return `${cta}
+  return `${cta}${edit}
   <div class="stat-tiles">${tile('Humeur', 'm')}${tile('Énergie', 'e')}<div><span class="label">Jours notés</span><b>${days.length}</b><span class="muted small">depuis le ${fmtD(days[0])}</span></div></div>
   ${sleepy ? '<p class="insight">Ton énergie est basse depuis 5 jours. Pense au sommeil et garde des quêtes légères : la série compte plus que l\'intensité.</p>' : ''}
   <div class="card"><div class="row between"><span class="label">30 derniers jours</span><span class="small"><b style="color:var(--accent)">●</b> humeur <b style="color:var(--gold);margin-left:8px">●</b> énergie</span></div>${moodChart(last(30))}</div>
@@ -1882,11 +1883,16 @@ function viewMood() {
   ${notes.length ? `<div class="card"><span class="label">Tes dernières notes</span>${notes.map(k => `<div class="mood-note"><span>${MOODS[state.mood[k].m - 1][0]}</span><p><span class="muted small">${fmtD(k)} · énergie ${state.mood[k].e}/5</span><br>${esc(state.mood[k].n)}</p></div>`).join('')}</div>` : ''}`;
 }
 
-function moodNoteSheet(k = ui.date) {
+// Fenêtre complète : humeur, énergie et note, utilisable depuis n'importe quel écran.
+function moodSheet(k = ui.date) {
   const m = moodOf(k) || {};
   openSheet(`<form data-form="mood" data-id="${k}">
-    <h2>✏️ Note du ${fmtD(k)}</h2>
-    <label class="field"><span class="label">Ce qui a marqué ta journée</span><textarea class="input" name="n" rows="4" maxlength="280" placeholder="Bien dormi, réunion stressante, séance au top…">${esc(m.n || '')}</textarea></label>
+    <h2>${k === today() ? 'Comment tu te sens ?' : `Humeur du ${fmtD(k)}`}</h2>
+    <span class="label section">Humeur</span>
+    <div class="mood-row">${MOODS.map(([e, l], i) => `<label class="mood-pick" title="${l}"><input type="radio" name="m" value="${i + 1}" ${m.m === i + 1 ? 'checked' : ''} required>${e}</label>`).join('')}</div>
+    <span class="label section">Énergie</span>
+    <div class="mood-row">${ENERGY.map((l, i) => `<label class="nrg-pick" title="${l}"><input type="radio" name="e" value="${i + 1}" ${m.e === i + 1 ? 'checked' : ''} required>${energyBars(i + 1)}</label>`).join('')}</div>
+    <label class="field" style="margin-top:16px"><span class="label">Note (facultatif)</span><textarea class="input" name="n" rows="3" maxlength="280" placeholder="Bien dormi, réunion stressante, séance au top…">${esc(m.n || '')}</textarea></label>
     <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">Enregistrer</button></div>
   </form>`);
 }
@@ -1900,16 +1906,20 @@ Object.assign(actions, {
     save(); render();
   },
   moodOpen: () => { ui.moodOpen = !ui.moodOpen; render(); },
-  moodNote: () => moodNoteSheet(),
-  moodToday: () => { ui.tab = 'today'; ui.date = today(); ui.moodOpen = true; render(); window.scrollTo(0, 0); },
+  moodNote: () => moodSheet(),
+  moodToday: () => moodSheet(today()),
 });
 document.addEventListener('submit', e => {
   const form = e.target;
   if (form.dataset.form !== 'mood') return;
   e.preventDefault();
-  const k = form.dataset.id, n = new FormData(form).get('n').trim();
+  const k = form.dataset.id, fd = new FormData(form), n = fd.get('n').trim();
   const cur = (state.mood[k] ||= {});
+  if (fd.get('m')) cur.m = +fd.get('m');
+  if (fd.get('e')) cur.e = +fd.get('e');
+  cur.t = Date.now();
   if (n) cur.n = n; else delete cur.n;
+  ui.moodOpen = false;
   if (!Object.keys(cur).some(x => x !== 't')) delete state.mood[k];
   save(); closeSheet(); render();
 });

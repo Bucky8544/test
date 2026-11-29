@@ -367,7 +367,10 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
 
 /* journal d'humeur */
-.mood-card .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.mood-row input { position: absolute; opacity: 0; pointer-events: none; }
+.mood-pick:has(input:checked), .nrg-pick:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface2)); transform: translateY(-2px); filter: none; opacity: 1; }
+.mood-pick, .nrg-pick { position: relative; cursor: pointer; }
+.mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
 .mood-pick, .nrg-pick { height: 46px; border-radius: var(--radius); background: var(--surface2); border: 1.5px solid var(--line); font-size: 24px; display: grid; place-items: center; transition: transform .12s; }
 .mood-pick:not(.on) { filter: grayscale(.7); opacity: .75; }
 .mood-pick.on, .nrg-pick.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface2)); transform: translateY(-2px); filter: none; opacity: 1; }
