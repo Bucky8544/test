@@ -5,7 +5,7 @@
 const QUIZ_CATS = {
   sci: ['🔬', 'Sciences'], hist: ['🏛️', 'Histoire'], geo: ['🌍', 'Géographie'], lang: ['✒️', 'Langue'],
   body: ['🫀', 'Corps et santé'], nat: ['🌿', 'Nature'], space: ['🪐', 'Espace'], art: ['🎨', 'Arts et culture'],
-  eco: ['💶', 'Argent et société'], logic: ['🧩', 'Logique'], world: ['🗺️', 'Tour du monde'],
+  eco: ['💶', 'Argent et société'], logic: ['🧩', 'Logique'], world: ['🗺️', 'Tour du monde'], sport: ['⚽', 'Sport'], food: ['🥗', 'Nutrition'],
 };
 const QUIZ_BANK = [
   // Sciences
@@ -170,6 +170,60 @@ const QUIZ_BANK = [
   ['logic', 'Combien de côtés a un hexagone ?', ['6', '5', '7', '8'], 'La France est souvent appelée l\'Hexagone pour sa forme.'],
   ['logic', 'Combien font 2 + 3 × 4 ?', ['14', '20', '24', '9'], 'La multiplication passe avant l\'addition : 3 × 4 = 12, puis 12 + 2 = 14.'],
   ['logic', 'Combien font 1 % de 1 % ?', ['0,01 %', '1 %', '0,1 %', '0,001 %'], '0,01 × 0,01 = 0,0001, soit 0,01 %.'],
+  // Sport (ajouté à la suite : les identifiants des questions précédentes ne changent pas)
+  ['sport', 'Quelle ville a accueilli les Jeux olympiques d\'été de 2024 ?', ['Paris', 'Los Angeles', 'Londres', 'Tokyo'], 'Paris les accueillait pour la troisième fois, après 1900 et 1924.'],
+  ['sport', 'Combien de joueurs compte une équipe de football sur le terrain ?', ['11', '10', '9', '12'], 'Dix joueurs de champ et un gardien de but.'],
+  ['sport', 'Quelle est la distance d\'un marathon ?', ['42,195 km', '40 km', '45 km', '21,1 km'], 'La distance a été fixée aux Jeux de Londres en 1908. 21,1 km, c\'est le semi-marathon.'],
+  ['sport', 'Quel tournoi de tennis du Grand Chelem se joue sur terre battue ?', ['Roland-Garros', 'Wimbledon', 'L\'US Open', 'L\'Open d\'Australie'], 'Wimbledon se joue sur gazon, l\'US Open et l\'Open d\'Australie sur dur.'],
+  ['sport', 'Combien de points vaut un panier marqué derrière la grande ligne au basket ?', ['3', '2', '4', '1'], 'Un panier classique vaut 2 points, un lancer franc 1 point.'],
+  ['sport', 'Quel pays a gagné la Coupe du monde de football 2022 ?', ['L\'Argentine', 'La France', 'Le Brésil', 'La Croatie'], 'L\'Argentine a battu la France aux tirs au but en finale, au Qatar.'],
+  ['sport', 'Combien de joueurs compte une équipe de rugby à XV sur le terrain ?', ['15', '13', '11', '7'], 'Le rugby à XIII se joue à 13, et le rugby à 7 aux Jeux olympiques.'],
+  ['sport', 'Quelle couleur de maillot porte le leader du Tour de France ?', ['Jaune', 'Vert', 'Blanc à pois rouges', 'Blanc'], 'Le maillot vert récompense le classement par points, le maillot à pois le meilleur grimpeur.'],
+  ['sport', 'Quel nageur détient le record de médailles olympiques ?', ['Michael Phelps', 'Mark Spitz', 'Léon Marchand', 'Ian Thorpe'], 'Michael Phelps a remporté 28 médailles olympiques, dont 23 en or.'],
+  ['sport', 'Quel est le record du monde du 100 m masculin, établi par Usain Bolt en 2009 ?', ['9,58 s', '9,69 s', '9,79 s', '9,49 s'], 'Il l\'a établi aux championnats du monde de Berlin.'],
+  ['sport', 'Dans quel sport utilise-t-on un volant ?', ['Le badminton', 'Le squash', 'Le tennis de table', 'Le padel'], 'Un volant de compétition compte 16 plumes d\'oie.'],
+  ['sport', 'Combien de temps dure le temps réglementaire d\'un match de football ?', ['90 minutes', '80 minutes', '60 minutes', '100 minutes'], 'Deux mi-temps de 45 minutes, plus le temps additionnel.'],
+  ['sport', 'Quel sport d\'hiver associe le ski de fond et le tir à la carabine ?', ['Le biathlon', 'Le combiné nordique', 'Le skeleton', 'Le slalom'], 'Le combiné nordique, lui, associe le saut à ski et le ski de fond.'],
+  ['sport', 'De quel pays le judo est-il originaire ?', ['Le Japon', 'La Chine', 'La Corée du Sud', 'Le Brésil'], 'Il a été créé par Jigoro Kano en 1882.'],
+  ['sport', 'Combien d\'anneaux compte le symbole olympique ?', ['5', '4', '6', '7'], 'Ils représentent l\'union des cinq continents.'],
+  ['sport', 'Quels sont les deux mouvements de l\'haltérophilie olympique ?', ['L\'arraché et l\'épaulé-jeté', 'Le squat et le soulevé de terre', 'Le développé couché et le squat', 'Le tirage et la poussée'], 'Le squat, le développé couché et le soulevé de terre sont les trois mouvements de la force athlétique.'],
+  ['sport', 'Que signifie VMA en course à pied ?', ['Vitesse maximale aérobie', 'Volume maximal d\'air', 'Vitesse moyenne d\'allure', 'Valeur musculaire active'], 'C\'est la vitesse à partir de laquelle on consomme le maximum d\'oxygène.'],
+  ['sport', 'Combien de joueurs compte une équipe de volley-ball sur le terrain ?', ['6', '5', '7', '4'], 'Au beach-volley, on joue à deux.'],
+  ['sport', 'Combien de joueurs compte une équipe de handball sur le terrain ?', ['7', '6', '5', '8'], 'Six joueurs de champ et un gardien.'],
+  ['sport', 'Dans quelle ville ont eu lieu les premiers Jeux olympiques modernes, en 1896 ?', ['Athènes', 'Paris', 'Londres', 'Olympie'], 'Ils ont été relancés à l\'initiative de Pierre de Coubertin.'],
+  ['sport', 'Dans quel ordre se déroulent les épreuves d\'un triathlon ?', ['Natation, vélo, course', 'Course, vélo, natation', 'Vélo, natation, course', 'Natation, course, vélo'], 'Commencer par la natation limite les risques quand les athlètes sont encore frais.'],
+  ['sport', 'Quels muscles le squat travaille-t-il surtout ?', ['Les quadriceps et les fessiers', 'Les pectoraux et les triceps', 'Les biceps et les dorsaux', 'Les mollets uniquement'], 'Il sollicite aussi les ischio-jambiers et la sangle abdominale.'],
+  ['sport', 'Quel pays a remporté la Coupe du monde de rugby 2023, organisée en France ?', ['L\'Afrique du Sud', 'La Nouvelle-Zélande', 'La France', 'L\'Irlande'], 'Les Springboks ont battu les All Blacks 12-11 en finale.'],
+  ['sport', 'Au tennis, comment appelle-t-on le score de 40 partout ?', ['Égalité', 'Avantage', 'Jeu blanc', 'Balle de break'], 'Il faut ensuite gagner deux points d\'affilée pour remporter le jeu.'],
+  ['sport', 'Que récompense le Ballon d\'or ?', ['Le meilleur footballeur de l\'année', 'Le meilleur club d\'Europe', 'Le meilleur buteur du championnat', 'Le meilleur gardien'], 'Il a été créé en 1956 par le magazine France Football.'],
+  ['sport', 'Pourquoi s\'échauffe-t-on avant le sport ?', ['Pour préparer muscles et articulations et limiter les blessures', 'Pour se fatiguer avant l\'effort', 'Pour perdre du poids plus vite', 'Ça ne sert à rien'], 'L\'échauffement élève la température des muscles et le rythme cardiaque progressivement.'],
+  ['sport', 'Quelle formule approximative estime la fréquence cardiaque maximale ?', ['220 moins l\'âge', '200 plus l\'âge', '180 moins le poids', '100 fois 2'], 'C\'est une estimation simple ; la valeur réelle varie beaucoup d\'une personne à l\'autre.'],
+  ['sport', 'Combien de trous compte un parcours de golf standard ?', ['18', '9', '12', '24'], 'Un « par » est le nombre de coups prévu pour terminer un trou.'],
+  // Nutrition
+  ['food', 'Combien de kilocalories apporte 1 g de lipides ?', ['9 kcal', '4 kcal', '7 kcal', '2 kcal'], 'Les glucides et les protéines apportent 4 kcal par gramme, l\'alcool 7 kcal.'],
+  ['food', 'Combien de kilocalories apporte 1 g de protéines ?', ['4 kcal', '9 kcal', '7 kcal', '1 kcal'], 'Autant que les glucides, mais les protéines rassasient davantage.'],
+  ['food', 'Quelle vitamine trouve-t-on en abondance dans les agrumes ?', ['La vitamine C', 'La vitamine D', 'La vitamine B12', 'La vitamine K'], 'À poids égal, le kiwi en contient encore plus que l\'orange.'],
+  ['food', 'Quel minéral permet à l\'hémoglobine de transporter l\'oxygène dans le sang ?', ['Le fer', 'Le calcium', 'Le sodium', 'Le zinc'], 'On en trouve dans la viande rouge, les lentilles et le boudin noir.'],
+  ['food', 'Combien de portions de fruits et légumes par jour recommande-t-on en France ?', ['Au moins 5', 'Au moins 2', 'Au moins 10', 'Une seule'], 'Une portion, c\'est environ 80 à 100 g, soit un fruit moyen ou deux cuillères de légumes.'],
+  ['food', 'Quel nutriment fournit l\'énergie la plus rapide pour un effort intense ?', ['Les glucides', 'Les lipides', 'Les fibres', 'L\'eau'], 'Les muscles les stockent sous forme de glycogène.'],
+  ['food', 'Quel est le rôle principal des fibres alimentaires ?', ['Faciliter le transit et rassasier', 'Apporter beaucoup d\'énergie', 'Construire les muscles', 'Hydrater le corps'], 'On en trouve dans les légumes, les fruits, les légumineuses et les céréales complètes.'],
+  ['food', 'Dans quels aliments trouve-t-on surtout des oméga-3 ?', ['Les poissons gras', 'Les bonbons', 'Le pain blanc', 'Les sodas'], 'Saumon, maquereau, sardine, mais aussi noix et graines de lin.'],
+  ['food', 'Comment est noté le Nutri-Score ?', ['De A à E', 'De 1 à 10', 'De une à cinq étoiles', 'En pourcentage'], 'A en vert pour la meilleure qualité nutritionnelle, E en rouge pour la moins bonne.'],
+  ['food', 'Que mesure l\'indice glycémique d\'un aliment ?', ['La vitesse à laquelle il fait monter le sucre dans le sang', 'Sa quantité de sucre', 'Son nombre de calories', 'Sa teneur en fibres'], 'Un indice bas donne une énergie plus progressive.'],
+  ['food', 'Dans quels aliments trouve-t-on naturellement la vitamine B12 ?', ['Les produits d\'origine animale', 'Les fruits', 'Les céréales', 'Les légumes verts'], 'Les personnes végétaliennes doivent se supplémenter.'],
+  ['food', 'Quelle part du corps d\'un adulte est constituée d\'eau ?', ['Environ 60 %', 'Environ 20 %', 'Environ 90 %', 'Environ 40 %'], 'Un peu plus chez les enfants, un peu moins chez les personnes âgées.'],
+  ['food', 'Quelle quantité maximale de sel par jour l\'OMS recommande-t-elle ?', ['Moins de 5 g', 'Moins de 15 g', 'Moins de 1 g', 'Moins de 30 g'], 'Soit environ une cuillère à café ; une grande partie est cachée dans les plats préparés.'],
+  ['food', 'Botaniquement, la tomate est…', ['Un fruit', 'Un légume racine', 'Une céréale', 'Une légumineuse'], 'Elle porte les graines de la plante, comme le poivron ou le concombre.'],
+  ['food', 'Quel sucre trouve-t-on naturellement dans le lait ?', ['Le lactose', 'Le fructose', 'Le saccharose', 'Le maltose'], 'Le fructose est le sucre des fruits, le saccharose le sucre de table.'],
+  ['food', 'Dans quelles céréales trouve-t-on du gluten ?', ['Le blé, l\'orge et le seigle', 'Le riz et le maïs', 'Le quinoa et le sarrasin', 'Le millet et le sorgho'], 'Le riz, le maïs, le quinoa et le sarrasin n\'en contiennent pas.'],
+  ['food', 'Quel fruit est réputé riche en potassium ?', ['La banane', 'La fraise', 'Le citron', 'La pomme'], 'Le potassium aide au bon fonctionnement des muscles et du cœur.'],
+  ['food', 'Combien de protéines par jour recommande-t-on environ pour un adulte peu actif ?', ['0,8 g par kg de poids', '3 g par kg de poids', '0,1 g par kg de poids', '10 g par kg de poids'], 'Les besoins augmentent avec l\'activité physique et avec l\'âge.'],
+  ['food', 'Pourquoi éviter le café en fin de journée ?', ['La caféine agit plusieurs heures et gêne le sommeil', 'Il fait grossir le soir', 'Il déshydrate pendant la nuit', 'Il perd son goût après 16 h'], 'Il faut en moyenne 5 heures pour éliminer la moitié de la caféine.'],
+  ['food', 'Quelle source naturelle permet au corps de fabriquer de la vitamine D ?', ['Le soleil sur la peau', 'L\'eau du robinet', 'Le sommeil', 'Le café'], 'Les poissons gras et le jaune d\'œuf en apportent aussi.'],
+  ['food', 'Qu\'apporte le riz complet par rapport au riz blanc ?', ['Plus de fibres et de minéraux', 'Plus de sucre', 'Moins de calories', 'Plus de gluten'], 'Il garde l\'enveloppe du grain, retirée dans le riz blanc.'],
+  ['food', 'Quelle part maximale des apports énergétiques les sucres ajoutés devraient-ils représenter, selon l\'OMS ?', ['Moins de 10 %', 'Moins de 30 %', 'Moins de 50 %', 'Moins de 1 %'], 'L\'OMS conseille même idéalement moins de 5 %.'],
+  ['food', 'Quel type de graisse trouve-t-on surtout dans l\'avocat et l\'huile d\'olive ?', ['Les graisses mono-insaturées', 'Les graisses trans', 'Le cholestérol', 'Les graisses saturées'], 'Elles sont considérées comme bénéfiques pour le cœur.'],
+  ['food', 'Quel légume sec est particulièrement riche en protéines végétales ?', ['Les lentilles', 'La pomme de terre', 'Le concombre', 'La laitue'], 'Associées à une céréale, elles fournissent tous les acides aminés essentiels.'],
 ];
 
 /* ---------- Tour du monde : les 193 pays de l'ONU et le Vatican ----------
@@ -448,13 +502,42 @@ const sameName = c => plain(c[2]).includes(plain(c[0])) || plain(c[0]).includes(
 const cName = c => { const a = c[1] === "l'" ? "L'" : c[1] ? c[1][0].toUpperCase() + c[1].slice(1) + ' ' : ''; return a + (c[1] ? c[0] : c[0][0].toUpperCase() + c[0].slice(1)); };
 const pickN = (r, list, n) => list.map(x => [x, r()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
 
-// Identifiants : « w<index><type> » avec c = capitale, p = pays d'une capitale, e = écriture.
-const WORLD_IDS = WORLD.flatMap((c, i) => [...(c[2] ? [`w${i}c`] : []), ...(c[2] && !sameName(c) ? [`w${i}p`] : []), ...(c[4] ? [`w${i}e`] : [])]);
+// Identifiants : « w<index><type> » avec c = capitale, p = pays d'une capitale, e = écriture, m = monnaie,
+// u = pays d'une monnaie, l = langue officielle, k = continent ; « f<n> » = drapeau, « v<n> » = plus grande ville.
+const WI = Object.fromEntries(WORLD.map((c, i) => [c[0], i]));
+const cap1 = x => x[0].toUpperCase() + x.slice(1);
+const CUR_COUNT = Object.values(CURRENCY).reduce((m, v) => ((m[v] = (m[v] || 0) + 1), m), {});
+const WORLD_IDS = [
+  ...WORLD.flatMap((c, i) => [...(c[2] ? [`w${i}c`] : []), ...(c[2] && !sameName(c) ? [`w${i}p`] : []), ...(c[4] ? [`w${i}e`] : [])]),
+  ...WORLD.flatMap((c, i) => [...(CURRENCY[c[0]] ? [`w${i}m`] : []), ...(CUR_COUNT[CURRENCY[c[0]]] === 1 ? [`w${i}u`] : []), ...(LANGS[c[0]] ? [`w${i}l`] : []), ...(SMALL_COUNTRIES.includes(c[0]) ? [`w${i}k`] : [])]),
+  ...FLAGS.map((_, j) => `f${j}`),
+  ...BIG_CITIES.map((_, j) => `v${j}`),
+];
+const nameWith = c => (c[1] === "l'" ? "l'" : c[1] ? c[1] + ' ' : '') + c[0]; // « les Comores », « l'Érythrée »
 function worldQ(id) {
-  const [, n, t] = id.match(/^w(\d+)([cpe])$/), c = WORLD[+n], r = seeded(id), same = WORLD.filter(x => x !== c && x[3] === c[3] && x[2]);
+  if (id[0] === 'f') { const [n, desc, alts, info] = FLAGS[+id.slice(1)]; return ['world', `Quel pays a pour drapeau ${desc} ?`, [cName(WORLD[WI[n]]), ...alts.map(a => cName(WORLD[WI[a]]))], info]; }
+  if (id[0] === 'v') { const [n, city, alts, info] = BIG_CITIES[+id.slice(1)]; const c = WORLD[WI[n]]; return ['world', `Quelle est la plus grande ville ${deForm(c)} ?`, [city, ...alts], `${city} est la plus grande ville ${deForm(c)}, dont la capitale est ${c[2]}. ${info}`]; }
+  const [, n, t] = id.match(/^w(\d+)([cpemulk])$/), c = WORLD[+n], r = seeded(id), same = WORLD.filter(x => x !== c && x[3] === c[3] && x[2]);
   const note = c[5] ? ` ${c[5]}` : '';
   if (t === 'c') return ['world', `Quelle est la capitale ${deForm(c)} ?`, [c[2], ...pickN(r, same.map(x => x[2]).filter(x => x !== c[2]), 3)], `${c[2]} est la capitale ${deForm(c)} (${CONTINENTS[c[3]]}).${note}`];
   if (t === 'p') return ['world', `De quel pays ${c[2]} est-elle la capitale ?`, [cName(c), ...pickN(r, same.filter(x => x[2] !== c[2] && !sameName(x)).map(cName), 3)], `${c[2]} est la capitale ${deForm(c)}.${note}`];
+  if (t === 'm' || t === 'u') {
+    const cur = CURRENCY[c[0]], info = CURRENCY_COUNTRY_NOTES[c[0]] || CURRENCY_NOTES[cur] || `${cap1(cur)} est la monnaie ${deForm(c)}.`;
+    if (t === 'm') {
+      const others = [...new Set(WORLD.filter(x => x[3] === c[3] && CURRENCY[x[0]] && CURRENCY[x[0]] !== cur).map(x => CURRENCY[x[0]]))];
+      return ['world', `Quelle est la monnaie ${deForm(c)} ?`, [cap1(cur), ...pickN(r, others, 3).map(cap1)], info];
+    }
+    return ['world', `Dans quel pays utilise-t-on ${cur} ?`, [cName(c), ...pickN(r, same.filter(x => CURRENCY[x[0]] !== cur).map(cName), 3)], info];
+  }
+  if (t === 'l') {
+    const langs = LANGS[c[0]], excl = new Set([...langs, ...(LANG_EXCLUDE[c[0]] || [])]);
+    const info = LANG_NOTES[c[0]] || `${cap1(langs[0])} est ${langs.length > 1 ? `l'une des ${langs.length} langues officielles` : 'la langue officielle'} ${deForm(c)}${langs.length > 1 ? ` (${langs.join(', ')})` : ''}.`;
+    return ['world', `Quelle langue est officielle ${inForm(c)} ?`, [cap1(langs[0]), ...pickN(r, LANG_POOL[c[3]].filter(x => !excl.has(x)), 3).map(cap1)], info];
+  }
+  if (t === 'k') {
+    const plur = c[1] === 'les', where = CONTINENTS[c[3]];
+    return ['world', `Sur quel continent ${plur ? 'se trouvent' : 'se trouve'} ${nameWith(c)} ?`, [where, ...pickN(r, Object.values(CONTINENTS).filter(x => x !== where), 3)], `${cName(c)} ${plur ? 'sont' : 'est'} en ${where}${c[2] ? ` ; capitale : ${c[2]}` : ''}.${note}`];
+  }
   const [sc, near] = c[4].split(':'), alts = near ? near.split(',') : SCRIPT_NEAR[sc];
   return ['world', `Quelle écriture utilise-t-on principalement ${inForm(c)} ?`, [SCRIPTS[sc], ...pickN(r, alts, 3).map(x => SCRIPTS[x])], SCRIPT_NOTES[c[0]] || SCRIPT_FACT[sc] || `${SCRIPTS[sc]} est l'écriture principale ${deForm(c)}.`];
 }
@@ -513,10 +596,11 @@ function quizCard(k) {
   const d = state.quiz[k] && quizOf(k), max = QUIZ_TOTAL * QUIZ_XP + QUIZ_PERFECT;
   if (d && quizDone(d)) {
     const sc = quizScore(d);
-    return `<button class="btn block focus-btn quiz-btn done" data-act="quiz">🧠 Quiz du jour · ${sc}/${d.ids.length} ${sc === d.ids.length ? '⭐' : '✓'}<span class="muted small">+${quizXp(d)} XP Savoir · revois les réponses</span></button>`;
+    return `<div class="quiz-row"><button class="btn focus-btn quiz-btn done" data-act="quiz">🧠 Quiz du jour · ${sc}/${d.ids.length} ${sc === d.ids.length ? '⭐' : '✓'}<span class="muted small">+${quizXp(d)} XP Savoir · revois les réponses</span></button>${themeBtn()}</div>`;
   }
-  return `<button class="btn block focus-btn quiz-btn" data-act="quiz">🧠 Quiz du jour · ${QUIZ_TOTAL} questions · jusqu'à +${max} XP<span class="muted small">${d?.ans.length ? `${d.ans.length} / ${d.ids.length} répondues · reprendre` : `${attrIcon('savoir')} Gagne de l'XP en Savoir`}</span></button>`;
+  return `<div class="quiz-row"><button class="btn focus-btn quiz-btn" data-act="quiz">🧠 Quiz du jour · ${QUIZ_TOTAL} questions · jusqu'à +${max} XP<span class="muted small">${d?.ans.length ? `${d.ans.length} / ${d.ids.length} répondues · reprendre` : `${attrIcon('savoir')} Gagne de l'XP en Savoir`}</span></button>${themeBtn()}</div>`;
 }
+const themeBtn = () => `<button class="btn focus-btn theme-btn" data-act="tqMenu" aria-label="Quiz à thème">🎯<span class="muted small">Thèmes</span></button>`;
 
 // Fenêtre du quiz : une question à la fois, réponse révélée immédiatement et enregistrée (pas de seconde chance).
 function quizSheet(step) {
@@ -544,7 +628,7 @@ function quizEnd(d) {
     </div>
     <div class="stat-tiles"><div><span class="label">Série</span><b>${st.streak} j</b></div><div><span class="label">Précision</span><b>${st.total ? Math.round((st.good / st.total) * 100) : 0} %</b></div><div><span class="label">Sans faute</span><b>${st.perfect}</b></div></div>
     <p class="muted small" style="margin-top:12px">Nouvelles questions demain. ${(() => { const seen = new Set(Object.values(state.quiz).flatMap(x => x.ids)); return `${QUIZ_BANK.length - QUIZ_BANK.filter((_, j) => seen.has(j)).length} questions de culture générale et ${WORLD_IDS.filter(j => !seen.has(j)).length} questions Tour du monde jamais vues restent dans la banque.`; })()}</p>
-    <div class="actions"><button class="btn" data-act="quizGo" data-id="0">Revoir les réponses</button><button class="btn primary" data-act="close">Fermer</button></div>`);
+    <div class="actions"><button class="btn" data-act="quizGo" data-id="0">Revoir les réponses</button><button class="btn primary" data-act="tqMenu">🎯 Quiz à thème</button></div>`);
 }
 
 Object.assign(actions, {
@@ -561,5 +645,105 @@ Object.assign(actions, {
     });
     try { navigator.vibrate?.(c === 0 ? 30 : [60, 40, 60]); } catch (e) { /* vibration indisponible */ }
     quizSheet(i);
+  },
+});
+
+/* ---------- quiz à thème ----------
+   10 questions tirées au hasard dans un thème, rejouable à volonté. Records par thème (score, puis temps).
+   XP : seule la première partie terminée de la journée rapporte (+2 par bonne réponse), pour éviter de « farmer ». */
+const TQ_N = 10, TQ_XP = 2;
+const worldOf = re => () => WORLD_IDS.filter(x => re.test(x));
+const THEMES = [
+  ...Object.entries(QUIZ_CATS).filter(([id]) => id !== 'world').map(([id, [icon, name]]) => ({ id, icon, name, ids: () => QUIZ_BANK.map((q, i) => (q[0] === id ? i : -1)).filter(i => i >= 0) })),
+  { id: 'w-cap', icon: '🏛️', name: 'Capitales', ids: worldOf(/^w\d+[cp]$/) },
+  { id: 'w-flag', icon: '🚩', name: 'Drapeaux', ids: worldOf(/^f\d+$/) },
+  { id: 'w-cur', icon: '💱', name: 'Monnaies', ids: worldOf(/^w\d+[mu]$/) },
+  { id: 'w-lang', icon: '🗣️', name: 'Langues et écritures', ids: worldOf(/^w\d+[le]$/) },
+  { id: 'w-geo', icon: '🧭', name: 'Continents et villes', ids: worldOf(/^(w\d+k|v\d+)$/) },
+];
+const themeOf = id => THEMES.find(t => t.id === id);
+const fmtTime = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`; };
+const tqState = () => (state.tquiz ||= { best: {}, runs: [], xpDay: '' });
+const isBetter = (a, b) => !b || a.score > b.score || (a.score === b.score && a.ms < b.ms);
+
+function themeSheet() {
+  const tq = tqState();
+  const tile = t => { const b = tq.best[t.id], n = t.ids().length; return `<button class="theme-tile" data-act="tqStart" data-id="${t.id}"><span class="theme-ico">${t.icon}</span><b>${t.name}</b><span class="small muted">${n} questions</span><span class="theme-best ${b ? '' : 'muted'}">${b ? `🏆 ${b.score}/${b.total}` : '—'}</span></button>`; };
+  const gen = THEMES.filter(t => !t.id.startsWith('w-')), world = THEMES.filter(t => t.id.startsWith('w-'));
+  openSheet(`
+    <div class="row between"><h2>🎯 Quiz à thème</h2><button class="chip" data-act="tqRecords">🏆 Records</button></div>
+    <p class="muted small" style="margin-top:4px">${TQ_N} questions au hasard, rejouable à volonté. La première partie terminée de la journée rapporte jusqu'à +${TQ_N * TQ_XP} XP en Savoir${tq.xpDay === today() ? ' (déjà gagnés aujourd\'hui)' : ''}.</p>
+    <span class="label section">Culture générale</span><div class="theme-grid">${gen.map(tile).join('')}</div>
+    <span class="label section">🗺️ Tour du monde</span><div class="theme-grid">${world.map(tile).join('')}</div>
+    <div class="actions"><button class="btn primary" data-act="close">Fermer</button></div>`);
+}
+
+function tqStart(id) {
+  const t = themeOf(id), pool = t.ids().slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const ids = pool.slice(0, Math.min(TQ_N, pool.length));
+  ui.tq = { theme: id, ids, order: ids.map(() => [0, 1, 2, 3].sort(() => Math.random() - 0.5)), ans: [], t0: Date.now() };
+  tqSheet(0);
+}
+function tqSheet(i) {
+  const r = ui.tq; if (!r) return themeSheet();
+  if (i >= r.ids.length) return tqEnd();
+  const t = themeOf(r.theme), [, q, choices, info] = quizQ(r.ids[i]), a = r.ans[i], answered = a !== undefined, score = r.ans.filter(x => x === 0).length;
+  openSheet(`
+    <div class="row between"><span class="chip">${t.icon} ${t.name}</span><span class="small muted">Question ${i + 1} / ${r.ids.length} · ✓ ${score}</span></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${(r.ans.length / r.ids.length) * 100}%"></i></div>
+    <h2 class="quiz-q">${esc(q)}</h2>
+    <div class="quiz-choices">${r.order[i].map(c => `<button class="quiz-a ${answered ? (c === 0 ? 'ok' : c === a ? 'ko' : 'off') : ''}" ${answered ? 'disabled' : `data-act="tqAns" data-id="${i}:${c}"`}>${esc(choices[c])}</button>`).join('')}</div>
+    ${answered ? `<p class="quiz-info ${a === 0 ? 'ok' : 'ko'}"><b>${a === 0 ? '✓ Bonne réponse' : '✗ Raté'}</b><br>${esc(info)}</p>
+    <div class="actions"><button class="btn" data-act="tqQuit">Abandonner</button><button class="btn primary" data-act="tqGo" data-id="${i + 1}">${i + 1 < r.ids.length ? 'Suivante ›' : 'Voir le score'}</button></div>`
+    : '<div class="actions"><button class="btn" data-act="tqQuit">Abandonner</button></div>'}`);
+}
+function tqEnd() {
+  const r = ui.tq, tq = tqState(), t = themeOf(r.theme), score = r.ans.filter(x => x === 0).length, total = r.ids.length;
+  if (!r.saved) { // enregistrement une seule fois, même si l'écran est réaffiché
+    r.saved = true; r.ms = Date.now() - r.t0;
+    const run = { theme: r.theme, score, total, ms: r.ms, d: today() };
+    r.record = isBetter(run, tq.best[r.theme]); r.prev = tq.best[r.theme];
+    if (r.record) tq.best[r.theme] = run;
+    tq.runs = [run, ...tq.runs].slice(0, 30);
+    r.xp = tq.xpDay === today() ? 0 : score * TQ_XP;
+    mutate(() => {
+      if (r.xp) { tq.xpDay = today(); setEntry(today(), 'tquiz', { s: 'done', xp: r.xp, attr: 'savoir', t: Date.now(), quiz: 1 }); }
+    });
+    if (r.record && r.prev) toast(`🏆 Nouveau record en ${t.name} : ${score}/${total}`, true);
+  }
+  const pct = score / total;
+  openSheet(`
+    <div class="quiz-end">
+      <span class="quiz-big">${r.record ? '🏆' : pct >= 0.7 ? '🧠' : '📚'}</span>
+      <h2>${t.icon} ${t.name}</h2>
+      <b class="big">${score} / ${total}</b>
+      <p class="muted">en ${fmtTime(r.ms)}${r.record ? (r.prev ? ` · nouveau record (avant : ${r.prev.score}/${r.prev.total})` : ' · premier record') : ` · record : ${tq.best[r.theme].score}/${tq.best[r.theme].total} en ${fmtTime(tq.best[r.theme].ms)}`}</p>
+      <p style="margin-top:8px;font-weight:700">${r.xp ? `+${r.xp} XP en Savoir` : tq.xpDay === today() ? 'XP du jour déjà gagné : les records comptent toujours.' : 'Aucune bonne réponse, pas d\'XP cette fois.'}</p>
+    </div>
+    <div class="actions"><button class="btn" data-act="tqMenu">Autres thèmes</button><button class="btn primary" data-act="tqStart" data-id="${r.theme}">Rejouer</button></div>`);
+}
+function tqRecords() {
+  const tq = tqState(), rows = THEMES.map(t => ({ t, b: tq.best[t.id] })).sort((x, y) => (y.b ? y.b.score / y.b.total : -1) - (x.b ? x.b.score / x.b.total : -1) || (x.b?.ms || 0) - (y.b?.ms || 0));
+  const played = tq.runs.length, good = tq.runs.reduce((a, r) => a + r.score, 0), all = tq.runs.reduce((a, r) => a + r.total, 0);
+  openSheet(`
+    <h2>🏆 Mes records</h2>
+    <p class="muted small" style="margin-top:4px">${played ? `${played} partie${played > 1 ? 's' : ''} récente${played > 1 ? 's' : ''} · précision ${Math.round((good / all) * 100)} %` : 'Joue un quiz à thème pour établir ton premier record.'}</p>
+    <div style="margin-top:10px">${rows.map(({ t, b }, i) => `<div class="stat-row rec-row"><span>${b && i < 3 ? ['🥇', '🥈', '🥉'][i] : t.icon}</span><span class="t">${t.name}${b ? `<br><span class="muted small">${fmtTime(b.ms)} · le ${fmtD(b.d)}</span>` : ''}</span><b class="rec-score">${b ? `${b.score}/${b.total}` : '—'}</b></div>`).join('')}</div>
+    ${played ? `<span class="label section">Dernières parties</span>${tq.runs.slice(0, 8).map(r => { const t = themeOf(r.theme); return `<div class="stat-row"><span>${t?.icon || '🎯'}</span><span class="t small">${t?.name || r.theme} · ${fmtD(r.d)}</span><b style="margin-left:auto">${r.score}/${r.total}</b></div>`; }).join('')}` : ''}
+    <div class="actions"><button class="btn" data-act="tqMenu">Retour</button><button class="btn primary" data-act="close">Fermer</button></div>`);
+}
+Object.assign(actions, {
+  tqMenu: () => { ui.tq = null; themeSheet(); },
+  tqStart: id => tqStart(id),
+  tqGo: i => tqSheet(+i),
+  tqQuit: () => { ui.tq = null; themeSheet(); },
+  tqRecords: () => tqRecords(),
+  tqAns: v => {
+    const [i, c] = v.split(':').map(Number), r = ui.tq;
+    if (!r || r.ans[i] !== undefined || i !== r.ans.length) return;
+    r.ans[i] = c;
+    try { navigator.vibrate?.(c === 0 ? 30 : [60, 40, 60]); } catch (e) { /* vibration indisponible */ }
+    tqSheet(i);
   },
 });

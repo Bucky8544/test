@@ -19,7 +19,8 @@ Tracker d'habitudes gamifié : tes habitudes sont des quêtes, chaque quête ter
 - **Arène (suite)** : coffres de journée parfaite et de boss, butin avec effets spéciaux, compagnons qui montent de niveau, arbre de talents (1 point par niveau), donjon de la semaine débloqué par tes quêtes, familier (dragon, griffon ou kraken) qui grandit avec ta série.
 - **Statistiques par quête** : taux de réussite, séries, jours de la semaine qui coincent, tendance sur 8 semaines.
 - **Journal d'humeur et d'énergie** : une note rapide par jour, croisée avec tes quêtes pour voir ce qui te fait du bien.
-- **Quiz du jour** : 3 questions de culture générale et 1 question « Tour du monde » (194 pays : capitales, écritures), XP en Savoir.
+- **Quiz du jour** : 3 questions de culture générale et 1 question « Tour du monde », XP en Savoir. Banque de 204 questions sur 12 thèmes (dont sport et nutrition) et plus de 1 000 questions sur les 194 pays : capitales, écritures, monnaies, langues officielles, drapeaux, plus grandes villes, continents.
+- **Quiz à thème** : 10 questions au hasard dans l'un des 17 thèmes, rejouable à volonté, records par thème ; la première partie du jour rapporte de l'XP.
 - **Objectifs à long terme** : reliés à des quêtes ou à un compteur, avec jalons, rythme et échéance.
 - **Bilan du mois** : titre du mois, XP, quêtes, boss et humeur.
 - **Succès** : 34 badges illustrés à débloquer. Bonus de +25 XP pour chaque journée parfaite.
