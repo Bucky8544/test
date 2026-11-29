@@ -5,7 +5,7 @@
 const QUIZ_CATS = {
   sci: ['🔬', 'Sciences'], hist: ['🏛️', 'Histoire'], geo: ['🌍', 'Géographie'], lang: ['✒️', 'Langue'],
   body: ['🫀', 'Corps et santé'], nat: ['🌿', 'Nature'], space: ['🪐', 'Espace'], art: ['🎨', 'Arts et culture'],
-  eco: ['💶', 'Argent et société'], logic: ['🧩', 'Logique'],
+  eco: ['💶', 'Argent et société'], logic: ['🧩', 'Logique'], world: ['🗺️', 'Tour du monde'],
 };
 const QUIZ_BANK = [
   // Sciences
@@ -172,7 +172,248 @@ const QUIZ_BANK = [
   ['logic', 'Combien font 1 % de 1 % ?', ['0,01 %', '1 %', '0,1 %', '0,001 %'], '0,01 × 0,01 = 0,0001, soit 0,01 %.'],
 ];
 
-const QUIZ_N = 3, QUIZ_XP = 10, QUIZ_PERFECT = 10;
+/* ---------- Tour du monde : les 193 pays de l'ONU et le Vatican ----------
+   [nom, article, capitale, continent, écriture, remarque]. Ajouter les nouveaux pays À LA FIN (l'identifiant d'une question dépend de la position).
+   Écriture : seulement quand ce n'est pas l'alphabet latin, ou quand c'est une question intéressante (préfixe « latin »). */
+const CONTINENTS = { af: 'Afrique', eu: 'Europe', as: 'Asie', am: 'Amérique', oc: 'Océanie' };
+const WORLD = [
+  // Afrique
+  ['Afrique du Sud', "l'", 'Pretoria', 'af', '', 'Le pays a trois capitales : Pretoria (gouvernement), Le Cap (Parlement) et Bloemfontein (justice).'],
+  ['Algérie', "l'", 'Alger', 'af', 'arabe', 'L\'arabe et le tamazight (berbère) sont langues officielles ; le tamazight s\'écrit aussi en tifinagh.'],
+  ['Angola', "l'", 'Luanda', 'af', '', 'Ancienne colonie portugaise : on y parle portugais.'],
+  ['Bénin', 'le', 'Porto-Novo', 'af', '', 'Porto-Novo est la capitale officielle, mais le gouvernement siège à Cotonou.'],
+  ['Botswana', 'le', 'Gaborone', 'af', '', ''],
+  ['Burkina Faso', 'le', 'Ouagadougou', 'af', '', 'Son nom signifie « pays des hommes intègres ».'],
+  ['Burundi', 'le', 'Gitega', 'af', '', 'Gitega est la capitale politique depuis 2019 ; Bujumbura reste la capitale économique.'],
+  ['Cap-Vert', 'le', 'Praia', 'af', '', 'Un archipel de dix îles dans l\'Atlantique.'],
+  ['Cameroun', 'le', 'Yaoundé', 'af', '', 'Douala est la plus grande ville et le poumon économique.'],
+  ['Centrafrique', 'la', 'Bangui', 'af', '', ''],
+  ['Comores', 'les', 'Moroni', 'af', '', 'Archipel de l\'océan Indien, entre Madagascar et le Mozambique.'],
+  ['république du Congo', 'la', 'Brazzaville', 'af', '', 'Brazzaville fait face à Kinshasa, de l\'autre côté du fleuve Congo : ce sont les deux capitales les plus proches du monde.'],
+  ['république démocratique du Congo', 'la', 'Kinshasa', 'af', '', 'Kinshasa est la plus grande ville francophone du monde.'],
+  ["Côte d'Ivoire", 'la', 'Yamoussoukro', 'af', '', 'Yamoussoukro est la capitale officielle depuis 1983, mais Abidjan reste la capitale économique.'],
+  ['Djibouti', '', 'Djibouti', 'af', '', 'Le pays et sa capitale portent le même nom.'],
+  ['Égypte', "l'", 'Le Caire', 'af', 'arabe', 'Le Caire est la plus grande ville du monde arabe.'],
+  ['Érythrée', "l'", 'Asmara', 'af', 'geez', 'Le tigrigna s\'écrit avec l\'alphasyllabaire guèze, comme l\'amharique en Éthiopie.'],
+  ['Eswatini', "l'", 'Mbabane', 'af', '', 'Anciennement Swaziland. Lobamba est la capitale royale et législative.'],
+  ['Éthiopie', "l'", 'Addis-Abeba', 'af', 'geez', 'L\'amharique s\'écrit en guèze, l\'une des plus anciennes écritures encore utilisées.'],
+  ['Gabon', 'le', 'Libreville', 'af', '', ''],
+  ['Gambie', 'la', 'Banjul', 'af', '', 'Le plus petit pays d\'Afrique continentale, enclavé dans le Sénégal.'],
+  ['Ghana', 'le', 'Accra', 'af', '', ''],
+  ['Guinée', 'la', 'Conakry', 'af', '', ''],
+  ['Guinée-Bissau', 'la', 'Bissau', 'af', '', ''],
+  ['Guinée équatoriale', 'la', 'Malabo', 'af', '', 'Malabo est sur l\'île de Bioko, pas sur le continent.'],
+  ['Kenya', 'le', 'Nairobi', 'af', '', ''],
+  ['Lesotho', 'le', 'Maseru', 'af', '', 'Entièrement enclavé dans l\'Afrique du Sud.'],
+  ['Liberia', 'le', 'Monrovia', 'af', '', 'Monrovia doit son nom au président américain James Monroe.'],
+  ['Libye', 'la', 'Tripoli', 'af', 'arabe', ''],
+  ['Madagascar', '', 'Antananarivo', 'af', '', 'Souvent abrégée « Tana ».'],
+  ['Malawi', 'le', 'Lilongwe', 'af', '', ''],
+  ['Mali', 'le', 'Bamako', 'af', '', ''],
+  ['Maroc', 'le', 'Rabat', 'af', 'arabe', 'Casablanca est la plus grande ville, mais la capitale est Rabat.'],
+  ['Maurice', '', 'Port-Louis', 'af', '', ''],
+  ['Mauritanie', 'la', 'Nouakchott', 'af', 'arabe', ''],
+  ['Mozambique', 'le', 'Maputo', 'af', '', ''],
+  ['Namibie', 'la', 'Windhoek', 'af', '', ''],
+  ['Niger', 'le', 'Niamey', 'af', '', ''],
+  ['Nigeria', 'le', 'Abuja', 'af', '', 'Abuja a remplacé Lagos comme capitale en 1991.'],
+  ['Ouganda', "l'", 'Kampala', 'af', '', ''],
+  ['Rwanda', 'le', 'Kigali', 'af', '', ''],
+  ['Sao Tomé-et-Principe', '', 'São Tomé', 'af', '', ''],
+  ['Sénégal', 'le', 'Dakar', 'af', '', 'Dakar est la ville la plus à l\'ouest de l\'Afrique continentale.'],
+  ['Seychelles', 'les', 'Victoria', 'af', '', 'L\'une des plus petites capitales du monde.'],
+  ['Sierra Leone', 'la', 'Freetown', 'af', '', ''],
+  ['Somalie', 'la', 'Mogadiscio', 'af', '', ''],
+  ['Soudan', 'le', 'Khartoum', 'af', 'arabe', 'Khartoum est au confluent du Nil Blanc et du Nil Bleu.'],
+  ['Soudan du Sud', 'le', 'Djouba', 'af', '', 'Le plus jeune pays du monde, indépendant depuis 2011.'],
+  ['Tanzanie', 'la', 'Dodoma', 'af', '', 'Dodoma est la capitale officielle ; Dar es Salam reste la plus grande ville.'],
+  ['Tchad', 'le', "N'Djaména", 'af', '', ''],
+  ['Togo', 'le', 'Lomé', 'af', '', ''],
+  ['Tunisie', 'la', 'Tunis', 'af', 'arabe', ''],
+  ['Zambie', 'la', 'Lusaka', 'af', '', ''],
+  ['Zimbabwe', 'le', 'Harare', 'af', '', ''],
+  // Europe
+  ['Albanie', "l'", 'Tirana', 'eu', '', ''],
+  ['Allemagne', "l'", 'Berlin', 'eu', '', 'Bonn a été la capitale de l\'Allemagne de l\'Ouest jusqu\'en 1990.'],
+  ['Andorre', "l'", 'Andorre-la-Vieille', 'eu', '', 'La capitale la plus haute d\'Europe, à environ 1 023 m.'],
+  ['Autriche', "l'", 'Vienne', 'eu', '', ''],
+  ['Belgique', 'la', 'Bruxelles', 'eu', '', 'Bruxelles accueille aussi les principales institutions de l\'Union européenne.'],
+  ['Biélorussie', 'la', 'Minsk', 'eu', 'cyr', ''],
+  ['Bosnie-Herzégovine', 'la', 'Sarajevo', 'eu', '', ''],
+  ['Bulgarie', 'la', 'Sofia', 'eu', 'cyr', 'La Bulgarie est le berceau de l\'alphabet cyrillique, au IXe siècle.'],
+  ['Croatie', 'la', 'Zagreb', 'eu', '', ''],
+  ['Danemark', 'le', 'Copenhague', 'eu', '', ''],
+  ['Espagne', "l'", 'Madrid', 'eu', '', ''],
+  ['Estonie', "l'", 'Tallinn', 'eu', '', ''],
+  ['Finlande', 'la', 'Helsinki', 'eu', '', ''],
+  ['France', 'la', 'Paris', 'eu', '', ''],
+  ['Grèce', 'la', 'Athènes', 'eu', 'grec', 'L\'alphabet grec a inspiré le latin et le cyrillique.'],
+  ['Hongrie', 'la', 'Budapest', 'eu', '', 'Budapest est née de la fusion de Buda et de Pest en 1873.'],
+  ['Irlande', "l'", 'Dublin', 'eu', '', ''],
+  ['Islande', "l'", 'Reykjavik', 'eu', '', 'La capitale d\'État la plus au nord du monde.'],
+  ['Italie', "l'", 'Rome', 'eu', '', ''],
+  ['Lettonie', 'la', 'Riga', 'eu', '', ''],
+  ['Liechtenstein', 'le', 'Vaduz', 'eu', '', ''],
+  ['Lituanie', 'la', 'Vilnius', 'eu', '', ''],
+  ['Luxembourg', 'le', 'Luxembourg', 'eu', '', 'Le pays et sa capitale portent le même nom.'],
+  ['Macédoine du Nord', 'la', 'Skopje', 'eu', 'cyr', ''],
+  ['Malte', '', 'La Valette', 'eu', '', 'Le maltais est la seule langue sémitique officielle de l\'UE, et elle s\'écrit en alphabet latin.'],
+  ['Moldavie', 'la', 'Chisinau', 'eu', '', ''],
+  ['Monaco', '', 'Monaco', 'eu', '', 'Le deuxième plus petit État du monde, après le Vatican.'],
+  ['Monténégro', 'le', 'Podgorica', 'eu', '', ''],
+  ['Norvège', 'la', 'Oslo', 'eu', '', ''],
+  ['Pays-Bas', 'les', 'Amsterdam', 'eu', '', 'Amsterdam est la capitale, mais le gouvernement et le roi siègent à La Haye.'],
+  ['Pologne', 'la', 'Varsovie', 'eu', '', ''],
+  ['Portugal', 'le', 'Lisbonne', 'eu', '', ''],
+  ['Roumanie', 'la', 'Bucarest', 'eu', '', ''],
+  ['Royaume-Uni', 'le', 'Londres', 'eu', '', ''],
+  ['Russie', 'la', 'Moscou', 'eu', 'cyr', 'Le plus grand pays du monde, à cheval sur l\'Europe et l\'Asie.'],
+  ['Saint-Marin', '', 'Saint-Marin', 'eu', '', 'L\'une des plus anciennes républiques du monde, enclavée dans l\'Italie.'],
+  ['Serbie', 'la', 'Belgrade', 'eu', 'cyr', 'Le cyrillique est l\'écriture officielle, mais l\'alphabet latin est aussi très utilisé.'],
+  ['Slovaquie', 'la', 'Bratislava', 'eu', '', 'Bratislava touche à la fois l\'Autriche et la Hongrie.'],
+  ['Slovénie', 'la', 'Ljubljana', 'eu', '', ''],
+  ['Suède', 'la', 'Stockholm', 'eu', '', ''],
+  ['Suisse', 'la', 'Berne', 'eu', '', 'Berne est officiellement la « ville fédérale » : Zurich et Genève sont plus grandes.'],
+  ['Tchéquie', 'la', 'Prague', 'eu', '', ''],
+  ['Ukraine', "l'", 'Kiev', 'eu', 'cyr', 'Kiev s\'écrit aussi Kyiv, d\'après l\'ukrainien.'],
+  ['Vatican', 'le', 'Cité du Vatican', 'eu', '', 'Le plus petit État du monde, environ 0,44 km².'],
+  ['Chypre', '', 'Nicosie', 'eu', 'grec', 'Le grec et le turc sont les deux langues officielles.'],
+  // Asie
+  ['Afghanistan', "l'", 'Kaboul', 'as', 'arabe', 'Le dari (persan) et le pachto s\'écrivent avec l\'alphabet arabe.'],
+  ['Arabie saoudite', "l'", 'Riyad', 'as', 'arabe', ''],
+  ['Arménie', "l'", 'Erevan', 'as', 'armenien', 'L\'alphabet arménien a été créé vers 405 par le moine Mesrop Machtots.'],
+  ['Azerbaïdjan', "l'", 'Bakou', 'as', 'latin:cyr,arabe,georgien', 'L\'azéri est passé du cyrillique à l\'alphabet latin en 1991.'],
+  ['Bahreïn', '', 'Manama', 'as', 'arabe', ''],
+  ['Bangladesh', 'le', 'Dacca', 'as', 'bengali', ''],
+  ['Bhoutan', 'le', 'Thimphou', 'as', 'tibetain', 'Le dzongkha s\'écrit avec l\'alphabet tibétain.'],
+  ['Birmanie', 'la', 'Naypyidaw', 'as', 'birman', 'Naypyidaw a remplacé Rangoun comme capitale en 2005.'],
+  ['Brunei', '', 'Bandar Seri Begawan', 'as', '', ''],
+  ['Cambodge', 'le', 'Phnom Penh', 'as', 'khmer', 'L\'alphabet khmer compte plus de 70 lettres : c\'est l\'un des plus longs du monde.'],
+  ['Chine', 'la', 'Pékin', 'as', 'chinois', 'La Chine continentale utilise les caractères simplifiés depuis les années 1950.'],
+  ['Corée du Nord', 'la', 'Pyongyang', 'as', 'hangeul', ''],
+  ['Corée du Sud', 'la', 'Séoul', 'as', 'hangeul', 'Le hangeul a été créé au XVe siècle sous le roi Sejong.'],
+  ['Émirats arabes unis', 'les', 'Abou Dabi', 'as', 'arabe', 'Dubaï est la ville la plus connue, mais la capitale est Abou Dabi.'],
+  ['Géorgie', 'la', 'Tbilissi', 'as', 'georgien', 'L\'alphabet géorgien moderne (mkhedrouli) n\'a ni majuscules ni minuscules.'],
+  ['Inde', "l'", 'New Delhi', 'as', 'devanagari', 'Le hindi s\'écrit en devanagari, mais l\'Inde utilise une dizaine d\'autres écritures selon les langues.'],
+  ['Indonésie', "l'", 'Jakarta', 'as', 'latin:arabe,thai,devanagari', 'Une nouvelle capitale, Nusantara, est en construction sur l\'île de Bornéo.'],
+  ['Irak', "l'", 'Bagdad', 'as', 'arabe', ''],
+  ['Iran', "l'", 'Téhéran', 'as', 'arabe', 'Le persan s\'écrit avec l\'alphabet arabe, enrichi de quatre lettres.'],
+  ['Israël', '', '', 'as', 'hebreu', 'L\'hébreu s\'écrit de droite à gauche, comme l\'arabe.'],
+  ['Japon', 'le', 'Tokyo', 'as', 'japonais', 'Le japonais mélange trois écritures : les kanjis et deux syllabaires, hiragana et katakana.'],
+  ['Jordanie', 'la', 'Amman', 'as', 'arabe', ''],
+  ['Kazakhstan', 'le', 'Astana', 'as', 'cyr', 'Le kazakh s\'écrit encore surtout en cyrillique, mais le pays est en train de passer à l\'alphabet latin.'],
+  ['Kirghizistan', 'le', 'Bichkek', 'as', 'cyr', ''],
+  ['Koweït', 'le', 'Koweït', 'as', 'arabe', 'Le pays et sa capitale portent le même nom.'],
+  ['Laos', 'le', 'Vientiane', 'as', 'lao', ''],
+  ['Liban', 'le', 'Beyrouth', 'as', 'arabe', ''],
+  ['Malaisie', 'la', 'Kuala Lumpur', 'as', 'latin:arabe,thai,devanagari', 'Kuala Lumpur est la capitale, mais le gouvernement siège à Putrajaya.'],
+  ['Maldives', 'les', 'Malé', 'as', 'thaana', 'Le thaana s\'écrit de droite à gauche ; il est propre aux Maldives.'],
+  ['Mongolie', 'la', 'Oulan-Bator', 'as', 'cyr', 'Le mongol s\'écrit en cyrillique depuis les années 1940 ; l\'écriture mongole traditionnelle, verticale, revient peu à peu.'],
+  ['Népal', 'le', 'Katmandou', 'as', 'devanagari', ''],
+  ['Oman', '', 'Mascate', 'as', 'arabe', ''],
+  ['Ouzbékistan', "l'", 'Tachkent', 'as', 'latin:cyr,arabe,armenien', 'L\'ouzbek est officiellement passé du cyrillique à l\'alphabet latin dans les années 1990.'],
+  ['Pakistan', 'le', 'Islamabad', 'as', 'arabe', 'L\'ourdou s\'écrit avec une variante de l\'alphabet arabe. Karachi est la plus grande ville.'],
+  ['Philippines', 'les', 'Manille', 'as', '', ''],
+  ['Qatar', 'le', 'Doha', 'as', 'arabe', ''],
+  ['Singapour', '', 'Singapour', 'as', '', 'Une cité-État : le pays et sa capitale portent le même nom.'],
+  ['Sri Lanka', 'le', 'Sri Jayawardenepura Kotte', 'as', 'cinghalais', 'Kotte est la capitale officielle ; Colombo, toute proche, est la plus grande ville.'],
+  ['Syrie', 'la', 'Damas', 'as', 'arabe', 'Damas est l\'une des plus anciennes villes habitées en continu.'],
+  ['Tadjikistan', 'le', 'Douchanbé', 'as', 'cyr', 'Le tadjik, une forme de persan, s\'écrit en cyrillique.'],
+  ['Thaïlande', 'la', 'Bangkok', 'as', 'thai', 'Le thaï ne met pas d\'espace entre les mots.'],
+  ['Timor oriental', 'le', 'Dili', 'as', '', ''],
+  ['Turkménistan', 'le', 'Achgabat', 'as', 'latin:cyr,arabe,georgien', 'Le turkmène est passé du cyrillique à l\'alphabet latin en 1993.'],
+  ['Turquie', 'la', 'Ankara', 'as', 'latin:arabe,cyr,grec', 'En 1928, Atatürk a remplacé l\'alphabet arabe par l\'alphabet latin. Istanbul est la plus grande ville, mais la capitale est Ankara.'],
+  ['Viêt Nam', 'le', 'Hanoï', 'as', 'latin:chinois,khmer,thai', 'Le vietnamien s\'écrit en alphabet latin avec de nombreux accents ; les caractères chinois ont été abandonnés au XXe siècle.'],
+  ['Yémen', 'le', 'Sanaa', 'as', 'arabe', ''],
+  // Amérique
+  ['Antigua-et-Barbuda', '', "Saint John's", 'am', '', ''],
+  ['Argentine', "l'", 'Buenos Aires', 'am', '', ''],
+  ['Bahamas', 'les', 'Nassau', 'am', '', ''],
+  ['Barbade', 'la', 'Bridgetown', 'am', '', ''],
+  ['Belize', 'le', 'Belmopan', 'am', '', 'Belmopan a remplacé Belize City après un ouragan dévastateur en 1961.'],
+  ['Bolivie', 'la', 'Sucre', 'am', '', 'Sucre est la capitale constitutionnelle ; le gouvernement siège à La Paz.'],
+  ['Brésil', 'le', 'Brasília', 'am', '', 'Brasília a été construite de toutes pièces et inaugurée en 1960, à la place de Rio de Janeiro.'],
+  ['Canada', 'le', 'Ottawa', 'am', '', ''],
+  ['Chili', 'le', 'Santiago', 'am', '', ''],
+  ['Colombie', 'la', 'Bogota', 'am', '', ''],
+  ['Costa Rica', 'le', 'San José', 'am', '', ''],
+  ['Cuba', '', 'La Havane', 'am', '', ''],
+  ['Dominique', 'la', 'Roseau', 'am', '', ''],
+  ['République dominicaine', 'la', 'Saint-Domingue', 'am', '', ''],
+  ['Équateur', "l'", 'Quito', 'am', '', 'Quito, à environ 2 850 m, est l\'une des capitales les plus hautes du monde.'],
+  ['États-Unis', 'les', 'Washington', 'am', '', 'New York est la plus grande ville, mais la capitale est Washington.'],
+  ['Grenade', 'la', 'Saint-Georges', 'am', '', ''],
+  ['Guatemala', 'le', 'Guatemala', 'am', '', 'Le pays et sa capitale portent le même nom.'],
+  ['Guyana', 'le', 'Georgetown', 'am', '', 'Le seul pays d\'Amérique du Sud dont la langue officielle est l\'anglais.'],
+  ['Haïti', '', 'Port-au-Prince', 'am', '', ''],
+  ['Honduras', 'le', 'Tegucigalpa', 'am', '', ''],
+  ['Jamaïque', 'la', 'Kingston', 'am', '', ''],
+  ['Mexique', 'le', 'Mexico', 'am', '', ''],
+  ['Nicaragua', 'le', 'Managua', 'am', '', ''],
+  ['Panama', 'le', 'Panama', 'am', '', 'Le pays et sa capitale portent le même nom.'],
+  ['Paraguay', 'le', 'Asunción', 'am', '', ''],
+  ['Pérou', 'le', 'Lima', 'am', '', ''],
+  ['Saint-Christophe-et-Niévès', '', 'Basseterre', 'am', '', 'Le plus petit pays des Amériques.'],
+  ['Sainte-Lucie', '', 'Castries', 'am', '', ''],
+  ['Saint-Vincent-et-les-Grenadines', '', 'Kingstown', 'am', '', ''],
+  ['Salvador', 'le', 'San Salvador', 'am', '', ''],
+  ['Suriname', 'le', 'Paramaribo', 'am', '', 'On y parle néerlandais : c\'est une ancienne colonie des Pays-Bas.'],
+  ['Trinité-et-Tobago', '', "Port-d'Espagne", 'am', '', ''],
+  ['Uruguay', "l'", 'Montevideo', 'am', '', ''],
+  ['Venezuela', 'le', 'Caracas', 'am', '', ''],
+  // Océanie
+  ['Australie', "l'", 'Canberra', 'oc', '', 'Canberra a été créée pour départager Sydney et Melbourne.'],
+  ['Fidji', 'les', 'Suva', 'oc', '', ''],
+  ['Kiribati', '', 'Tarawa', 'oc', '', 'Le seul pays situé dans les quatre hémisphères.'],
+  ['Îles Marshall', 'les', 'Majuro', 'oc', '', ''],
+  ['Micronésie', 'la', 'Palikir', 'oc', '', ''],
+  ['Nauru', '', 'Yaren', 'oc', '', 'Nauru n\'a pas de capitale officielle ; Yaren abrite le Parlement.'],
+  ['Nouvelle-Zélande', 'la', 'Wellington', 'oc', '', 'La capitale d\'État la plus au sud du monde. Auckland est la plus grande ville.'],
+  ['Palaos', 'les', 'Ngerulmud', 'oc', '', ''],
+  ['Papouasie-Nouvelle-Guinée', 'la', 'Port Moresby', 'oc', '', 'Plus de 800 langues y sont parlées.'],
+  ['Îles Salomon', 'les', 'Honiara', 'oc', '', ''],
+  ['Samoa', 'les', 'Apia', 'oc', '', ''],
+  ['Tonga', 'les', "Nuku'alofa", 'oc', '', 'Le seul royaume du Pacifique à n\'avoir jamais été colonisé.'],
+  ['Tuvalu', '', 'Funafuti', 'oc', '', ''],
+  ['Vanuatu', 'le', 'Port-Vila', 'oc', '', ''],
+];
+const SCRIPTS = {
+  latin: 'L\'alphabet latin', cyr: 'L\'alphabet cyrillique', arabe: 'L\'alphabet arabe', grec: 'L\'alphabet grec', hebreu: 'L\'alphabet hébreu',
+  georgien: 'L\'alphabet géorgien', armenien: 'L\'alphabet arménien', chinois: 'Les caractères chinois', japonais: 'Les kanjis et les kanas',
+  hangeul: 'Le hangeul (alphabet coréen)', devanagari: 'Le devanagari', bengali: 'L\'alphabet bengali', cinghalais: 'L\'alphabet cinghalais',
+  tibetain: 'L\'alphabet tibétain', thaana: 'Le thaana', thai: 'L\'alphabet thaï', lao: 'L\'alphabet lao', khmer: 'L\'alphabet khmer',
+  birman: 'L\'alphabet birman', geez: 'L\'alphasyllabaire guèze',
+};
+// Leurres plausibles pour chaque écriture (voisines géographiques ou visuelles).
+const SCRIPT_NEAR = {
+  cyr: ['latin', 'grec', 'arabe', 'georgien', 'armenien'], arabe: ['hebreu', 'latin', 'thaana', 'devanagari', 'cyr'], grec: ['cyr', 'latin', 'hebreu', 'armenien'],
+  hebreu: ['arabe', 'grec', 'armenien', 'latin'], georgien: ['armenien', 'cyr', 'grec', 'arabe'], armenien: ['georgien', 'cyr', 'grec', 'hebreu'],
+  chinois: ['japonais', 'hangeul', 'tibetain', 'lao'], japonais: ['chinois', 'hangeul', 'thai', 'tibetain'], hangeul: ['chinois', 'japonais', 'cyr', 'tibetain'],
+  devanagari: ['bengali', 'arabe', 'tibetain', 'cinghalais'], bengali: ['devanagari', 'arabe', 'birman', 'cinghalais'], cinghalais: ['devanagari', 'bengali', 'thaana', 'thai'],
+  tibetain: ['devanagari', 'chinois', 'birman', 'bengali'], thaana: ['arabe', 'cinghalais', 'devanagari', 'hebreu'], thai: ['lao', 'khmer', 'birman', 'devanagari'],
+  lao: ['thai', 'khmer', 'birman', 'tibetain'], khmer: ['thai', 'lao', 'birman', 'devanagari'], birman: ['thai', 'khmer', 'bengali', 'lao'], geez: ['arabe', 'hebreu', 'armenien', 'latin'],
+};
+const deForm = c => (c[1] === 'le' ? 'du ' : c[1] === 'les' ? 'des ' : c[1] === 'la' ? 'de la ' : c[1] === "l'" ? "de l'" : /^[AEIOUÉÈÎHaeiouéèîh]/.test(c[0]) ? "d'" : 'de ') + c[0];
+const inForm = c => (c[1] === 'les' ? 'aux ' : c[1] === 'le' ? 'au ' : c[1] === 'la' || c[1] === "l'" || c[0] === 'Israël' ? 'en ' : 'à ') + c[0];
+const plain = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const sameName = c => plain(c[2]).includes(plain(c[0])) || plain(c[0]).includes(plain(c[2]));
+const cName = c => { const a = c[1] === "l'" ? "L'" : c[1] ? c[1][0].toUpperCase() + c[1].slice(1) + ' ' : ''; return a + (c[1] ? c[0] : c[0][0].toUpperCase() + c[0].slice(1)); };
+const pickN = (r, list, n) => list.map(x => [x, r()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
+
+// Identifiants : « w<index><type> » avec c = capitale, p = pays d'une capitale, e = écriture.
+const WORLD_IDS = WORLD.flatMap((c, i) => [...(c[2] ? [`w${i}c`] : []), ...(c[2] && !sameName(c) ? [`w${i}p`] : []), ...(c[4] ? [`w${i}e`] : [])]);
+function worldQ(id) {
+  const [, n, t] = id.match(/^w(\d+)([cpe])$/), c = WORLD[+n], r = seeded(id), same = WORLD.filter(x => x !== c && x[3] === c[3] && x[2]);
+  const note = c[5] ? ` ${c[5]}` : '';
+  if (t === 'c') return ['world', `Quelle est la capitale ${deForm(c)} ?`, [c[2], ...pickN(r, same.map(x => x[2]).filter(x => x !== c[2]), 3)], `${c[2]} est la capitale ${deForm(c)} (${CONTINENTS[c[3]]}).${note}`];
+  if (t === 'p') return ['world', `De quel pays ${c[2]} est-elle la capitale ?`, [cName(c), ...pickN(r, same.filter(x => x[2] !== c[2] && !sameName(x)).map(cName), 3)], `${c[2]} est la capitale ${deForm(c)}.${note}`];
+  const [sc, near] = c[4].split(':'), alts = near ? near.split(',') : SCRIPT_NEAR[sc];
+  return ['world', `Quelle écriture utilise-t-on principalement ${inForm(c)} ?`, [SCRIPTS[sc], ...pickN(r, alts, 3).map(x => SCRIPTS[x])], (c[5] || `${SCRIPTS[sc]} est l'écriture principale ${deForm(c)}.`)];
+}
+
+const QUIZ_N = 3, QUIZ_WORLD = 1, QUIZ_XP = 10, QUIZ_PERFECT = 10, QUIZ_TOTAL = QUIZ_N + QUIZ_WORLD;
+// Une question par identifiant : nombre = banque générale, « w… » = Tour du monde.
+const quizQ = id => (typeof id === 'number' ? QUIZ_BANK[id] : worldQ(id));
 
 // Les 3 questions du jour : tirées au hasard (graine = date), en évitant celles déjà vues tant qu'il en reste.
 function quizOf(k) {
@@ -190,6 +431,10 @@ function quizOf(k) {
     if (ids.includes(i) || (tries < 150 && cats.has(QUIZ_BANK[i][0]))) continue;
     ids.push(i); cats.add(QUIZ_BANK[i][0]);
   }
+  // + une question Tour du monde
+  let wpool = WORLD_IDS.filter(i => !seen.has(i));
+  if (!wpool.length) wpool = WORLD_IDS;
+  for (let j = 0; j < QUIZ_WORLD; j++) ids.push(wpool[Math.floor(r() * wpool.length)]);
   // ordre des réponses mélangé pour chaque question
   const order = ids.map(() => [0, 1, 2, 3].map(x => [x, r()]).sort((a, b) => a[1] - b[1]).map(x => x[0]));
   return { ids, order, ans: [] };
@@ -208,12 +453,12 @@ function quizStats() {
 // Bouton de l'écran du jour.
 function quizCard(k) {
   if (k !== today()) return '';
-  const d = state.quiz[k], max = QUIZ_N * QUIZ_XP + QUIZ_PERFECT;
+  const d = state.quiz[k], max = QUIZ_TOTAL * QUIZ_XP + QUIZ_PERFECT;
   if (d && quizDone(d)) {
     const sc = quizScore(d);
     return `<button class="btn block focus-btn quiz-btn done" data-act="quiz">🧠 Quiz du jour · ${sc}/${d.ids.length} ${sc === d.ids.length ? '⭐' : '✓'}<span class="muted small">+${quizXp(d)} XP Savoir · revois les réponses</span></button>`;
   }
-  return `<button class="btn block focus-btn quiz-btn" data-act="quiz">🧠 Quiz du jour · ${QUIZ_N} questions · jusqu'à +${max} XP<span class="muted small">${d?.ans.length ? `${d.ans.length} / ${QUIZ_N} répondues · reprendre` : `${attrIcon('savoir')} Gagne de l'XP en Savoir`}</span></button>`;
+  return `<button class="btn block focus-btn quiz-btn" data-act="quiz">🧠 Quiz du jour · ${QUIZ_TOTAL} questions · jusqu'à +${max} XP<span class="muted small">${d?.ans.length ? `${d.ans.length} / ${d.ids.length} répondues · reprendre` : `${attrIcon('savoir')} Gagne de l'XP en Savoir`}</span></button>`;
 }
 
 // Fenêtre du quiz : une question à la fois, réponse révélée immédiatement et enregistrée (pas de seconde chance).
@@ -221,7 +466,7 @@ function quizSheet(step) {
   const k = today(), d = (state.quiz[k] ||= quizOf(k));
   const i = step ?? Math.min(d.ans.length, d.ids.length);
   if (i >= d.ids.length) return quizEnd(d);
-  const [cat, q, choices, info] = QUIZ_BANK[d.ids[i]], a = d.ans[i], answered = a !== undefined;
+  const [cat, q, choices, info] = quizQ(d.ids[i]), a = d.ans[i], answered = a !== undefined;
   const dots = d.ids.map((_, j) => `<i class="${d.ans[j] === undefined ? (j === i ? 'cur' : '') : d.ans[j] === 0 ? 'ok' : 'ko'}"></i>`).join('');
   openSheet(`
     <div class="row between"><span class="chip">${QUIZ_CATS[cat][0]} ${QUIZ_CATS[cat][1]}</span><span class="quiz-dots">${dots}</span></div>
@@ -241,7 +486,7 @@ function quizEnd(d) {
       <p class="muted">+${quizXp(d)} XP en Savoir${sc === n ? ` (dont +${QUIZ_PERFECT} de bonus sans faute)` : ''}</p>
     </div>
     <div class="stat-tiles"><div><span class="label">Série</span><b>${st.streak} j</b></div><div><span class="label">Précision</span><b>${st.total ? Math.round((st.good / st.total) * 100) : 0} %</b></div><div><span class="label">Sans faute</span><b>${st.perfect}</b></div></div>
-    <p class="muted small" style="margin-top:12px">Nouvelles questions demain. ${QUIZ_BANK.length - new Set(Object.values(state.quiz).flatMap(x => x.ids)).size} questions jamais vues restent dans la banque.</p>
+    <p class="muted small" style="margin-top:12px">Nouvelles questions demain. ${(() => { const seen = new Set(Object.values(state.quiz).flatMap(x => x.ids)); return `${QUIZ_BANK.length - QUIZ_BANK.filter((_, j) => seen.has(j)).length} questions de culture générale et ${WORLD_IDS.filter(j => !seen.has(j)).length} questions Tour du monde jamais vues restent dans la banque.`; })()}</p>
     <div class="actions"><button class="btn" data-act="quizGo" data-id="0">Revoir les réponses</button><button class="btn primary" data-act="close">Fermer</button></div>`);
 }
 

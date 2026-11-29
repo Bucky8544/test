@@ -742,7 +742,7 @@ function viewProfile(s) {
 }
 
 /* ---------- feuilles modales ---------- */
-function openSheet(html) { $('sheet').innerHTML = `<div class="sheet">${html}</div>`; $('sheet').hidden = false; }
+function openSheet(html) { const again = !$('sheet').hidden; $('sheet').innerHTML = `<div class="sheet${again ? ' still' : ''}">${html}</div>`; $('sheet').hidden = false; } // déjà ouverte : pas de nouvelle animation
 function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; }
 
 const choice = (name, value, label, checked, type = 'radio') =>

@@ -331,6 +331,7 @@ h1, h2, h3, p { margin: 0; }
 #sheet[hidden], #overlay[hidden] { display: none; }
 .sheet { width: 100%; max-width: 520px; max-height: 92dvh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); animation: up .25s ease; }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet.still { animation: none; }
 .sheet h2 { font-size: 20px; font-weight: 900; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices label { position: relative; }
