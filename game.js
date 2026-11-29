@@ -22,6 +22,16 @@ const G_SUPPORTS = window.G_SUPPORTS = [
   { id: 'guard', name: 'Brom', role: 'Gardien', icon: '🛡️', lvl: 35, hp: 1.8, atk: 0.5, cd: 1.4, kind: 'tank', look: { hair: '#8a4b2a', body: '#7c8796', weapon: 'shield' }, desc: 'Attire les coups des monstres' },
 ];
 // Zones de 10 vagues : [nom, ciel haut, ciel bas, sol, monstres, boss]
+// Arme propre à chaque compagnon : [nom de base, icône, part d'attaque, part de PV]
+const G_CWEAPON = { archer: ['Arc', '🏹', 2.2, 0], priest: ['Bâton sacré', '🪄', 1.6, 1.5], mage: ['Grimoire', '📕', 2.4, 0], guard: ['Bouclier-tour', '🛡️', 0.6, 5] };
+// Niveau d'un compagnon : il gagne de l'XP à chaque nouveau record de vague (XP = numéro de la vague) ou par entraînement.
+// Plafonné à ton niveau : l'XP en trop est gardée et servira dès que tu monteras.
+function compLevel(xp, cap = compute().level) {
+  let level = 1, need = 40;
+  while (xp >= need && level < cap) { xp -= need; level++; need = 40 + level * 25; }
+  return { level, into: Math.min(xp, need), need, capped: level >= cap };
+}
+const COMP_LVL_BONUS = 0.02; // +2 % d'ATQ et de PV par niveau
 const G_ZONES = [
   ['Plaines du Départ', '#2b3a55', '#6b4a3a', '#3b4a2a', ['🐀', '🐍', '🐗'], '🐺'],
   ['Forêt Sombre', '#16241e', '#33402a', '#24331f', ['🕷️', '🦇', '🐺'], '🐻'],
@@ -85,14 +95,26 @@ const slotOf = id => G_SLOTS.find(s => s[0] === id);
 function makeItem(slot, tier, L) {
   return { slot, tier, lvl: L, name: `${slotOf(slot)[3]} ${G_TIERS[tier][1]}`, price: itemPrice(tier, L), ...itemStats(slot, tier, L) };
 }
+function makeCompWeapon(comp, tier, L) {
+  const [base, , a, h] = G_CWEAPON[comp], v = (2 + L * 0.8) * G_TIERS[tier][3];
+  return { slot: 'c-' + comp, comp, tier, lvl: L, name: `${base} ${G_TIERS[tier][1]}`, price: itemPrice(tier, L), atk: Math.round(v * a), hp: Math.round(v * h) };
+}
+// Emplacement d'un objet : [id, nom, icône]. Les armes de compagnon ont le leur.
+function slotInfo(it) {
+  if (!it.comp) return slotOf(it.slot);
+  const sp = G_SUPPORTS.find(x => x.id === it.comp);
+  return [it.slot, `Arme de ${sp.name}`, G_CWEAPON[it.comp][1]];
+}
+const equippedFor = it => (it.comp ? gstate().comp[it.comp]?.weapon : gstate().gear[it.slot]);
+const recruited = L => G_SUPPORTS.filter(sp => L >= sp.lvl).map(sp => sp.id);
 const unlockedTiers = L => G_TIERS.map((t, i) => i).filter(i => L >= G_TIERS[i][4]);
 // Objet de butin : rareté tirée vers le haut, 1 effet dès Inhabituel, 2 dès Épique. Un coffre de boss garantit un effet.
 function makeLoot(L, rnd, boss) {
   const tiers = unlockedTiers(L);
   let tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(rnd(), 0.7) * tiers.length))];
   if (boss && tier === 0 && tiers.length > 1) tier = 1;
-  const slot = G_SLOTS[Math.floor(rnd() * G_SLOTS.length)][0];
-  const it = makeItem(slot, tier, L);
+  const comps = recruited(L), slot = G_SLOTS[Math.floor(rnd() * G_SLOTS.length)][0];
+  const it = comps.length && rnd() < 0.3 ? makeCompWeapon(comps[Math.floor(rnd() * comps.length)], tier, L) : makeItem(slot, tier, L);
   const n = tier >= 3 ? 2 : tier >= 1 || boss ? 1 : 0, pool = G_AFFIX.map(a => a[0]);
   it.fx = {};
   for (let i = 0; i < n; i++) {
@@ -124,8 +146,9 @@ function teamOf(L, gear) {
   const best = Math.max(-1, ...Object.values(gear || {}).map(it => it.tier));
   const team = [{ id: 'hero', name: state.profile?.name || 'Héros', kind: 'melee', atk: bAtk + g.atk, hp: bHp + g.hp, cd: 1, look, aura: best > 0 ? G_TIERS[best][2] : null, fx: gearAffixes(gear) }];
   for (const s of G_SUPPORTS) if (L >= s.lvl) {
-    team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round((bAtk + g.atk * 0.5) * s.atk), hp: Math.round((bHp + g.hp * 0.5) * s.hp), cd: s.cd,
-      look: { skin: '#f1c7a1', ...s.look } });
+    const c = state.game?.comp?.[s.id] || {}, w = c.weapon, cl = compLevel(c.xp || 0, L).level, m = 1 + COMP_LVL_BONUS * (cl - 1);
+    team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round(((bAtk + g.atk * 0.5) * s.atk + (w?.atk || 0)) * m), hp: Math.round(((bHp + g.hp * 0.5) * s.hp + (w?.hp || 0)) * m), cd: s.cd,
+      look: { skin: '#f1c7a1', ...s.look }, fx: { ...(w?.fx || {}) }, clvl: cl });
   }
   for (const [, id, stat, k] of activeBuffs()) {
     const u = team.find(x => x.id === id);
@@ -207,10 +230,16 @@ class Battle {
 
 /* ---------- progression ---------- */
 const gstate = () => state.game;
-function clearStage(n, quiet) {
+function clearStage(n, quiet, L = compute().level) {
   const g = gstate();
   if (n <= g.best) return 0;
   g.best = n;
+  for (const id of recruited(L)) {
+    const c = g.comp[id] ||= { xp: 0, weapon: null }, before = compLevel(c.xp, L).level;
+    c.xp += n;
+    const after = compLevel(c.xp, L).level;
+    if (after > before && !quiet) toast(`${G_SUPPORTS.find(x => x.id === id).icon} ${G_SUPPORTS.find(x => x.id === id).name} passe niveau ${after}`, true);
+  }
   if (!isBoss(n)) return 0;
   const gold = G_BOSS_GOLD * n; g.earned += gold;
   g.chests.push({ id: uid(), src: 'boss', stage: n, d: today() });
@@ -230,7 +259,7 @@ function catchUp() {
     const b = new Battle(g.best + 1, team, 'off' + i).run();
     budget -= b.t + 3;
     if (!b.win) break;
-    gold += clearStage(g.best + 1, true);
+    gold += clearStage(g.best + 1, true, L);
   }
   if (g.best > from) toast(`⚔️ Pendant ton absence : vagues ${from + 1} à ${g.best} franchies${gold ? `, +${gold} 🪙 de boss` : ''}`, true);
   save();
@@ -266,10 +295,16 @@ function ensureStock(force) {
     const r = rnd(), tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(r, 1.6) * tiers.length))];
     return makeItem(slot, tier, Math.max(1, L - Math.floor(rnd() * 3)));
   });
+  const comps = recruited(L);
+  if (comps.length) {
+    const tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(rnd(), 1.6) * tiers.length))];
+    g.stock.push(makeCompWeapon(comps[Math.floor(rnd() * comps.length)], tier, Math.max(1, L - Math.floor(rnd() * 3))));
+  }
   g.stockDay = t;
   save();
 }
 const rerollCost = L => 10 + L * 2;
+const trainCost = lvl => 15 + lvl * 15;
 
 /* ---------- dessin ---------- */
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); c.fill(); }
@@ -443,9 +478,9 @@ function viewGame(s) {
     <span class="label">Coffres et butin</span>
     ${g.chests.map(c => `<div class="list-item"><span class="gear-ico">${c.src === 'boss' ? '💀' : '🎁'}</span><span class="t"><b>${c.src === 'boss' ? `Coffre du boss · vague ${c.stage}` : 'Coffre de journée parfaite'}</b><br><span class="muted small">${c.src === 'boss' ? 'Au moins un effet spécial garanti' : esc(parse(c.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
       <button class="btn primary" style="padding:9px 12px" data-act="openChest" data-id="${c.id}">Ouvrir</button></div>`).join('')}
-    ${g.loot.map((it, i) => { const cur = g.gear[it.slot], da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0); return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
-      <span class="gear-ico">${slotOf(it.slot)[2]}</span>
-      <span class="t"><b style="color:var(--r)">${esc(it.name)}</b> <span class="muted small">· ${G_TIERS[it.tier][0]}</span><br><span class="muted small">${slotOf(it.slot)[1]} · niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}</span>
+    ${g.loot.map((it, i) => { const cur = equippedFor(it), da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0); return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
+      <span class="gear-ico">${slotInfo(it)[2]}</span>
+      <span class="t"><b style="color:var(--r)">${esc(it.name)}</b> <span class="muted small">· ${G_TIERS[it.tier][0]}</span><br><span class="muted small">${slotInfo(it)[1]} · niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}</span>
         ${Object.keys(it.fx || {}).length ? `<br><span class="small fx-line">${fxText(it.fx)}</span>` : ''}
         <br><span class="small"><span class="${da >= 0 ? 'up' : 'down'}">${da >= 0 ? '+' : ''}${da} ATQ</span> · <span class="${dh >= 0 ? 'up' : 'down'}">${dh >= 0 ? '+' : ''}${dh} PV</span> ${cur ? 'vs équipé' : '(emplacement vide)'}</span></span>
       <span class="btn-col" style="gap:6px"><button class="btn primary" style="padding:8px 10px" data-act="equipLoot" data-id="${i}">Équiper</button><button class="btn" style="padding:8px 10px" data-act="sellLoot" data-id="${i}">${Math.floor(it.price / 2)} 🪙</button></span>
@@ -458,10 +493,10 @@ function viewGame(s) {
       <div class="row" style="gap:12px"><span class="q-ico">🔨</span><div><b class="boss-name" style="margin:0">Le Forgeron</b><span class="muted small">« Du bon acier pour qui a sué sur ses quêtes. »</span></div></div>
       <p class="muted small" style="margin-top:8px">Nouveau stock chaque jour. Raretés débloquées : ${unlockedTiers(L).map(i => `<b style="color:${G_TIERS[i][2]}">${G_TIERS[i][0]}</b>`).join(', ')}${G_TIERS.find(t => L < t[4]) ? ` · ${G_TIERS.find(t => L < t[4])[0]} au niveau ${G_TIERS.find(t => L < t[4])[4]}` : ''}.</p>
       ${g.stock.map((it, i) => {
-        const cur = g.gear[it.slot], da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0), sold = it.sold, ok = s.coins >= it.price;
+        const cur = equippedFor(it), da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0), sold = it.sold, ok = s.coins >= it.price;
         return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
-          <span class="gear-ico">${slotOf(it.slot)[2]}</span>
-          <span class="t"><b style="color:var(--r)">${esc(it.name)}</b><br><span class="muted small">${slotOf(it.slot)[1]} · niv. ${it.lvl} · ${it.atk ? `ATQ ${it.atk}` : ''}${it.atk && it.hp ? ' · ' : ''}${it.hp ? `PV ${it.hp}` : ''}</span><br>
+          <span class="gear-ico">${slotInfo(it)[2]}</span>
+          <span class="t"><b style="color:var(--r)">${esc(it.name)}</b><br><span class="muted small">${slotInfo(it)[1]} · niv. ${it.lvl} · ${it.atk ? `ATQ ${it.atk}` : ''}${it.atk && it.hp ? ' · ' : ''}${it.hp ? `PV ${it.hp}` : ''}</span><br>
             ${sold ? '' : `<span class="small"><span class="${da >= 0 ? 'up' : 'down'}">${da >= 0 ? '+' : ''}${da} ATQ</span> · <span class="${dh >= 0 ? 'up' : 'down'}">${dh >= 0 ? '+' : ''}${dh} PV</span> ${cur ? 'vs équipé' : '(emplacement vide)'}</span>`}</span>
           ${sold ? '<span class="chip good">✓ Équipé</span>' : `<button class="btn ${ok ? 'primary' : ''}" style="padding:9px 10px" data-act="buyGear" data-id="${i}" ${ok ? '' : 'disabled'}>${it.price} 🪙</button>`}
         </div>`;
@@ -478,22 +513,41 @@ function viewGame(s) {
   </div>
   <div class="card">
     <span class="label">Compagnons · ${team.length - 1} / ${G_SUPPORTS.length}</span>
-    ${G_SUPPORTS.map(sp => { const u = team.find(x => x.id === sp.id); return `<div class="list-item ${u ? '' : 'locked-row'}"><span class="gear-ico">${sp.icon}</span>
-      <span class="t"><b>${sp.name}</b> · ${sp.role}<br><span class="muted small">${sp.desc}${u ? ` · ATQ ${u.atk} · PV ${u.hp}` : ''}</span></span>
-      ${u ? '<span class="chip good">Recruté</span>' : `<span class="chip">🔒 Niv. ${sp.lvl}</span>`}</div>`; }).join('')}
+    ${G_SUPPORTS.map(sp => {
+      const u = team.find(x => x.id === sp.id);
+      if (!u) return `<div class="list-item locked-row"><span class="gear-ico">${sp.icon}</span><span class="t"><b>${sp.name}</b> · ${sp.role}<br><span class="muted small">${sp.desc}</span></span><span class="chip">🔒 Niv. ${sp.lvl}</span></div>`;
+      const c = g.comp[sp.id] || { xp: 0 }, lv = compLevel(c.xp), w = c.weapon, cost = trainCost(lv.level), ok = s.coins >= cost;
+      return `<div class="comp">
+        <div class="row" style="gap:10px"><span class="gear-ico">${sp.icon}</span>
+          <span class="t" style="flex:1;min-width:0"><b>${sp.name}</b> · ${sp.role} <span class="chip title">Niv. ${lv.level}</span><br><span class="muted small">${sp.desc} · ATQ ${u.atk} · PV ${u.hp}${u.buffed ? ' · ✨ bonus du jour' : ''}</span></span></div>
+        <div class="bar" style="margin-top:8px"><i style="width:${lv.capped ? 100 : (lv.into / lv.need) * 100}%"></i></div>
+        <div class="row between small" style="margin-top:4px"><span class="muted">${lv.capped ? 'Niveau max (ton niveau)' : `${lv.into} / ${lv.need} XP`} · +${Math.round(COMP_LVL_BONUS * 100 * (lv.level - 1))} % de stats</span>
+          <button class="chip" data-act="trainComp" data-id="${sp.id}" ${ok && !lv.capped ? '' : 'disabled'}>🏋️ Entraîner · ${cost} 🪙</button></div>
+        <div class="gear-slot ${w ? '' : 'empty'}" style="--r:${w ? G_TIERS[w.tier][2] : 'var(--line)'};margin-top:8px"><span class="gear-ico">${G_CWEAPON[sp.id][1]}</span>
+          <span class="small"><b>${w ? esc(w.name) : `${G_CWEAPON[sp.id][0]} : aucun`}</b><br><span class="muted">${w ? `niv. ${w.lvl}${w.atk ? ` · ATQ ${w.atk}` : ''}${w.hp ? ` · PV ${w.hp}` : ''}` : 'Chez le Forgeron ou dans les coffres'}</span>${w && Object.keys(w.fx || {}).length ? `<br><span class="fx-line">${fxText(w.fx)}</span>` : ''}</span></div>
+      </div>`;
+    }).join('')}
   </div>
   <p class="muted small" style="margin-top:12px">Ton équipe combat seule, même quand l'app est fermée (jusqu'à 12 h de rattrapage). Les quêtes la rendent plus forte : l'XP fait monter ton niveau, l'or achète l'équipement. Chaque boss vaincu pour la première fois rapporte de l'or et un coffre, comme chaque journée parfaite. Les objets de coffre peuvent porter des effets spéciaux : ${G_AFFIX.map(a => `${a[2]} ${a[1].toLowerCase()} (${a[5]})`).join(', ')}.</p>`;
 }
 
 function equipItem(item) {
-  const g = gstate(), old = g.gear[item.slot];
+  const g = gstate(), old = equippedFor(item);
   if (old) g.earned += Math.floor(old.price / 4);
-  g.gear[item.slot] = item;
+  if (item.comp) (g.comp[item.comp] ||= { xp: 0, weapon: null }).weapon = item; else g.gear[item.slot] = item;
   arena.battle = null;
   return old;
 }
 Object.assign(actions, {
   gameTab: id => { ui.game = id; render(); },
+  trainComp: id => {
+    const g = gstate(), c = g.comp[id] ||= { xp: 0, weapon: null }, lv = compLevel(c.xp), cost = trainCost(lv.level), sp = G_SUPPORTS.find(x => x.id === id);
+    if (compute().coins < cost || lv.capped) return;
+    g.spent += cost; c.xp += Math.ceil(lv.need * 0.3);
+    const after = compLevel(c.xp).level;
+    arena.battle = null; save(); render();
+    toast(after > lv.level ? `${sp.icon} ${sp.name} passe niveau ${after}` : `${sp.icon} ${sp.name} s'entraîne : +${Math.ceil(lv.need * 0.3)} XP`, after > lv.level);
+  },
   openChest: id => {
     const g = gstate(), c = g.chests.find(x => x.id === id);
     if (!c) return;
@@ -504,10 +558,10 @@ Object.assign(actions, {
   equipLoot: i => {
     const g = gstate(), it = g.loot[+i];
     if (!it) return;
-    const old = g.gear[it.slot];
+    const old = equippedFor(it);
     if (old && !confirm(`Équiper « ${it.name} » ? Ton ${old.name} sera revendu ${Math.floor(old.price / 4)} pièces.`)) return;
     g.loot.splice(+i, 1); equipItem(it);
-    save(); render(); toast(`${slotOf(it.slot)[2]} ${it.name} équipé`, true);
+    save(); render(); toast(`${slotInfo(it)[2]} ${it.name} équipé`, true);
   },
   sellLoot: i => {
     const g = gstate(), it = g.loot[+i];
@@ -518,14 +572,12 @@ Object.assign(actions, {
   buyGear: i => {
     const g = gstate(), it = g.stock[+i], s = compute();
     if (!it || it.sold || s.coins < it.price) return;
-    const old = g.gear[it.slot];
+    const old = equippedFor(it);
     if (!confirm(`Acheter « ${it.name} » pour ${it.price} pièces ?${old ? ` Ton ${old.name} sera revendu ${Math.floor(old.price / 4)} pièces.` : ''}`)) return;
     g.spent += it.price;
-    if (old) g.earned += Math.floor(old.price / 4);
     const { sold, ...item } = it;
-    g.gear[it.slot] = item; it.sold = true;
-    arena.battle = null; // la nouvelle équipe entre en jeu au prochain combat
-    save(); render(); toast(`${slotOf(it.slot)[2]} ${it.name} équipé`, true);
+    equipItem(item); it.sold = true; // la nouvelle équipe entre en jeu au prochain combat
+    save(); render(); toast(`${slotInfo(it)[2]} ${it.name} équipé`, true);
   },
   reroll: () => {
     const g = gstate(), L = compute().level, cost = rerollCost(L);

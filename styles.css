@@ -183,6 +183,9 @@ h1, h2, h3, p { margin: 0; }
 .gear-item .gear-ico { border-color: var(--r); }
 .up { color: var(--ok); } .down { color: var(--danger); }
 .locked-row { opacity: .55; }
+.comp { padding: 12px 0; border-top: 1px solid var(--line); }
+.comp:first-of-type { border-top: 0; }
+.chip:disabled { opacity: .45; }
 .buff { opacity: .55; }
 .buff.on { opacity: 1; }
 .buff.on .name { color: var(--ok); }
