@@ -172,6 +172,7 @@ const ACHIEVEMENTS = [
   ['quiz100', '🦉', 'Encyclopédie', '100 bonnes réponses au quiz', s => s.quizGood >= 100],
   ['cap50', '🗺️', 'Globe-trotteur', '50 capitales trouvées au quiz', s => s.capitals >= 50],
   ['script10', '🔤', 'Polyglotte', '10 écritures du monde reconnues', s => s.scripts >= 10],
+  ['goal1', '🏔️', 'Cap atteint', 'Atteindre un objectif à long terme', s => s.goalsDone >= 1],
 ];
 
 /* ---------- dates ---------- */
@@ -195,7 +196,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -349,6 +350,8 @@ function compute() {
     } else if (ty === 'weekly') s.weekBest = Math.max(s.weekBest, weekStreak(h));
   }
   for (const c of state.campaigns) if (c.doneAt) { award(c.doneAt, CAMP[c.tpl].reward, CAMP[c.tpl].attr); s.campDone++; }
+  s.goalsDone = 0;
+  for (const g of state.goals || []) { for (const [, xp, hit, pay] of goalSteps(g)) if (hit && pay <= t) award(pay, xp, g.attr); if (g.doneAt) s.goalsDone++; }
   // Boss mensuels vaincus : récompense en XP.
   s.bossWins = 0;
   const prevMonth = dkey(new Date(parse(t).getFullYear(), parse(t).getMonth() - 1, 1)).slice(0, 7);
@@ -393,6 +396,7 @@ function mutate(fn) {
   const before = compute();
   const wasPerfect = isPerfect(ui.date);
   fn();
+  if (state.goals?.length) goalCheck();
   const after = compute();
   for (const [id, e, name, , test] of ACHIEVEMENTS) {
     if (!state.unlocked[id] && test(after)) {
@@ -516,7 +520,7 @@ function viewToday(s) {
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
   ${moodCard(k)}
-  ${isToday ? bossCard(s) + campCards() : ''}
+  ${isToday ? goalStrip() + bossCard(s) + campCards() : ''}
   ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
   ${quizCard(k)}
   <div class="tabs">
@@ -642,11 +646,12 @@ function questCard(h, k) {
 
 function viewStats(s) {
   const tabs = `<h1 class="page-title">Progression</h1>
-  <div class="tabs scroll" style="margin-top:12px">${[['stats', 'Stats'], ['quests', 'Quêtes'], ['mood', 'Humeur'], ['measures', 'Mesures'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
+  <div class="tabs scroll" style="margin-top:12px">${[['stats', 'Stats'], ['goals', 'Objectifs'], ['quests', 'Quêtes'], ['mood', 'Humeur'], ['measures', 'Mesures'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
   if (ui.sub === 'measures') return tabs + viewMeasures();
   if (ui.sub === 'ach') return tabs + viewAch();
   if (ui.sub === 'quests') return tabs + viewQuestStats();
   if (ui.sub === 'mood') return tabs + viewMood();
+  if (ui.sub === 'goals') return tabs + viewGoals();
   const p = state.profile, t = today();
   // XP sur 14 jours
   const days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -2072,6 +2077,171 @@ function maybeMonth() {
   if (state.profile.startDate.slice(0, 7) < cur) { state.recapSeen = mondayOf(today()); save(); monthSheet(); } // un seul bilan à la fois
 }
 Object.assign(actions, { month: m => monthSheet(m) });
+
+/* ---------- objectifs à long terme ---------- */
+// Deux sortes : « quests » (compte les quêtes liées terminées depuis la création) et « manual » (compteur que l'on fait avancer soi-même).
+const GOAL_STEPS = [[0.25, 50], [0.5, 50], [0.75, 50], [1, 150]]; // jalon, XP
+const GOAL_DELAY = 7; // XP d'un jalon versé au plus tôt 7 jours après la création (évite les objectifs bouclés en une minute)
+const GOAL_MAX = 5;
+const GOAL_ICONS = ['🎯', '🏃', '📚', '💪', '🧘', '💰', '🌍', '🎸', '🗣️', '🧠', '🥗', '✍️', '🏔️', '🚴', '🏊', '💼'];
+const GOAL_TPL = [
+  ['🏃', 'Courir un semi-marathon', 'quests', 60, '', 'corps', 'Lie tes quêtes de sport : 60 séances pour être prêt.'],
+  ['📚', 'Lire 24 livres', 'manual', 24, 'livres', 'savoir', 'Ajoute +1 à chaque livre terminé.'],
+  ['🧘', 'Méditer 100 fois', 'quests', 100, '', 'esprit', 'Lie ta quête de méditation.'],
+  ['💰', 'Économiser 1 000 €', 'manual', 1000, '€', 'discipline', 'Ajoute chaque somme mise de côté.'],
+  ['🗣️', 'Apprendre une langue : 500 mots', 'manual', 500, 'mots', 'savoir', 'Ajoute les mots appris chaque semaine.'],
+  ['💪', '100 séances de musculation', 'quests', 100, '', 'corps', 'Lie tes quêtes de musculation.'],
+];
+// Progression datée : [[date, cumul], …] dans l'ordre chronologique.
+function goalTimeline(g) {
+  if (g.type === 'manual') { let c = 0; return [...(g.log || [])].sort((a, b) => (a.d < b.d ? -1 : 1)).map(x => [x.d, (c += x.v)]); }
+  const out = []; let c = 0;
+  for (const k of Object.keys(state.log).filter(k => k >= g.createdAt).sort()) {
+    const n = g.hids.filter(id => state.log[k][id]?.s === 'done').length;
+    if (n) out.push([k, (c += n)]);
+  }
+  return out;
+}
+const goalValue = g => { const tl = goalTimeline(g); return tl.length ? tl[tl.length - 1][1] : 0; };
+// Jalons atteints : [part, xp, date d'atteinte, date de versement].
+function goalSteps(g) {
+  const tl = goalTimeline(g), min = addDays(g.createdAt, GOAL_DELAY);
+  return GOAL_STEPS.map(([p, xp]) => { const hit = tl.find(([, v]) => v >= g.target * p); return hit ? [p, xp, hit[0], hit[0] < min ? min : hit[0]] : [p, xp, null, null]; });
+}
+// Rythme actuel et date estimée d'arrivée.
+function goalPace(g) {
+  const v = goalValue(g), days = Math.max(1, diffDays(today(), g.createdAt) + 1);
+  if (!v || v >= g.target) return null;
+  const perDay = v / days, eta = addDays(today(), Math.ceil((g.target - v) / perDay));
+  return { perDay, eta, late: g.deadline && eta > g.deadline, need: g.deadline && g.deadline > today() ? (g.target - v) / Math.max(1, diffDays(g.deadline, today())) : null };
+}
+const goalUnit = g => (g.type === 'manual' ? g.unit : 'quêtes');
+const goalNum = n => (Number.isInteger(n) ? n : Math.round(n * 10) / 10).toLocaleString('fr-FR');
+
+function goalCard(g, compact) {
+  const v = goalValue(g), pct = Math.min(1, v / g.target), steps = goalSteps(g), pace = goalPace(g);
+  return `<button class="card goal ${g.doneAt ? 'done' : ''}" data-act="goal" data-id="${g.id}">
+    <div class="row between"><span class="goal-name">${esc(g.icon)} ${esc(g.name)}</span><b class="goal-pct">${Math.floor(pct * 100)} %</b></div>
+    <div class="goal-bar"><i style="width:${pct * 100}%"></i>${GOAL_STEPS.map(([p], j) => `<span class="${steps[j][2] ? 'on' : ''}" style="left:${p * 100}%"></span>`).join('')}</div>
+    ${compact ? '' : `<div class="row between small muted" style="margin-top:8px"><span>${goalNum(v)} / ${goalNum(g.target)} ${esc(goalUnit(g))}</span><span>${g.doneAt ? `🏆 Atteint le ${fmtD(g.doneAt)}` : g.deadline ? `${pace?.late ? '⚠️ ' : ''}Échéance ${fmtD(g.deadline)}` : pace ? `Arrivée estimée ${fmtD(pace.eta)}` : ''}</span></div>`}
+  </button>`;
+}
+
+function viewGoals() {
+  const active = state.goals.filter(g => !g.doneAt && !g.archived), done = state.goals.filter(g => g.doneAt && !g.archived);
+  return `
+  <p class="muted small" style="margin-top:14px">Un grand objectif relié à tes quêtes ou à un compteur. Chaque jalon (25, 50, 75 et 100 %) rapporte de l'XP.</p>
+  ${active.length ? active.map(g => goalCard(g)).join('') : '<div class="empty"><span class="e">🏔️</span>Aucun objectif en cours.<br>Fixe-toi un cap pour les mois à venir.</div>'}
+  ${active.length < GOAL_MAX ? '<button class="btn primary block" style="margin-top:14px" data-act="goalNew">＋ Nouvel objectif</button>' : `<p class="muted small" style="margin-top:12px">${GOAL_MAX} objectifs en cours au maximum : termine ou abandonne-en un pour en créer un autre.</p>`}
+  ${done.length ? `<span class="label section">Objectifs atteints</span>${done.map(g => goalCard(g)).join('')}` : ''}`;
+}
+// Bandeau sur l'écran du jour.
+function goalStrip() {
+  const active = state.goals.filter(g => !g.doneAt && !g.archived);
+  return active.length ? `<div class="goal-strip">${active.map(g => goalCard(g, true)).join('')}</div>` : '';
+}
+
+function goalSheet(id) {
+  const g = state.goals.find(x => x.id === id), v = goalValue(g), steps = goalSteps(g), pace = goalPace(g), t = today();
+  const linked = g.type === 'quests' ? g.hids.map(habit).filter(Boolean) : [];
+  openSheet(`
+    <h2>${esc(g.icon)} ${esc(g.name)}</h2>
+    <p class="muted small" style="margin-top:4px">${attrIcon(g.attr)} ${ATTRS[g.attr].label} · depuis le ${fmtD(g.createdAt)}${g.deadline ? ` · échéance le ${fmtD(g.deadline)}` : ''}</p>
+    <div class="goal-big"><b>${goalNum(v)}</b><span>/ ${goalNum(g.target)} ${esc(goalUnit(g))}</span></div>
+    <div class="goal-bar big"><i style="width:${Math.min(1, v / g.target) * 100}%"></i>${GOAL_STEPS.map(([p], j) => `<span class="${steps[j][2] ? 'on' : ''}" style="left:${p * 100}%"></span>`).join('')}</div>
+    ${g.doneAt ? `<p class="insight">🏆 Objectif atteint le ${fmtD(g.doneAt)} : bravo !</p>` : pace ? `<p class="insight">${pace.late ? `⚠️ À ce rythme, tu arrives le ${fmtD(pace.eta)}, après l'échéance. Il faut environ ${goalNum(pace.need)} ${esc(goalUnit(g))} par jour.` : `Au rythme actuel (${goalNum(Math.round(pace.perDay * 7 * 10) / 10)} par semaine), tu arrives le <b>${fmtD(pace.eta)}</b>`}</p>` : ''}
+    <span class="label section">Jalons</span>
+    <div class="goal-steps">${steps.map(([p, xp, hit, pay]) => `<div class="${hit ? 'on' : ''}"><b>${p * 100} %</b><span>${goalNum(Math.ceil(g.target * p))} ${esc(goalUnit(g))}</span><span class="${hit ? 'good' : 'muted'}">${hit ? (pay > t ? `+${xp} XP le ${fmtD(pay)}` : `✓ +${xp} XP`) : `+${xp} XP`}</span></div>`).join('')}</div>
+    ${steps.some(([, , hit, pay]) => hit && pay > t) ? `<p class="muted small" style="margin-top:8px">L'XP d'un jalon est versé au plus tôt ${GOAL_DELAY} jours après la création de l'objectif.</p>` : ''}
+    ${g.type === 'manual' && !g.doneAt ? `<form data-form="goalAdd" data-id="${g.id}" class="goal-add"><input class="input" name="v" type="number" step="any" inputmode="decimal" value="1" required aria-label="Quantité"><span class="muted">${esc(g.unit)}</span><button class="btn primary">＋ Ajouter</button></form>
+      ${(g.log || []).length ? `<p class="muted small" style="margin-top:8px">Dernier ajout : ${goalNum(g.log[g.log.length - 1].v)} le ${fmtD(g.log[g.log.length - 1].d)} · <button type="button" class="link" data-act="goalUndo" data-id="${g.id}">Annuler</button></p>` : ''}` : ''}
+    ${linked.length ? `<span class="label section">Quêtes liées</span><div class="q-top" style="margin-top:8px">${linked.map(h => `<span class="chip">${esc(h.icon)} ${esc(h.name)}</span>`).join('')}</div>` : ''}
+    <div class="actions"><button class="btn" data-act="goalEdit" data-id="${g.id}">✏️ Modifier</button><button class="btn primary" data-act="close">Fermer</button></div>`);
+}
+
+function goalNewSheet() {
+  openSheet(`
+    <h2>Nouvel objectif</h2>
+    <p class="muted small" style="margin-top:4px">Pars d'un modèle ou crée le tien.</p>
+    <div class="btn-col" style="margin-top:14px">
+      ${GOAL_TPL.map(([icon, name, , , , , hint], i) => `<button class="btn tpl" data-act="goalForm" data-id="tpl${i}"><span>${icon} ${name}</span><span class="muted small">${hint}</span></button>`).join('')}
+      <button class="btn tpl" data-act="goalForm" data-id="quests"><span>🔗 Objectif relié à des quêtes</span><span class="muted small">Compte chaque quête liée que tu termines.</span></button>
+      <button class="btn tpl" data-act="goalForm" data-id="manual"><span>🔢 Objectif avec compteur</span><span class="muted small">Tu fais avancer le compteur toi-même : livres, euros, kilomètres…</span></button>
+    </div>
+    <div class="actions"><button class="btn" data-act="close">Annuler</button></div>`);
+}
+function goalForm(key) {
+  const edit = state.goals.find(x => x.id === key);
+  const tpl = key?.startsWith?.('tpl') ? GOAL_TPL[+key.slice(3)] : null;
+  const g = edit || (tpl ? { icon: tpl[0], name: tpl[1], type: tpl[2], target: tpl[3], unit: tpl[4], attr: tpl[5], hids: [], deadline: '' }
+    : { icon: '🎯', name: '', type: key, target: key === 'manual' ? 10 : 50, unit: '', attr: 'discipline', hids: [], deadline: '' });
+  if (!edit && g.type === 'quests') { // pré-cocher les quêtes du même attribut
+    g.hids = state.habits.filter(h => !h.archivedAt && h.attr === g.attr && typeOf(h) !== 'abstain' && typeOf(h) !== 'once').map(h => h.id);
+  }
+  const quests = state.habits.filter(h => !h.archivedAt && typeOf(h) !== 'abstain');
+  openSheet(`
+  <form data-form="goal" data-id="${edit ? edit.id : ''}" data-type="${g.type}">
+    <h2>${edit ? 'Modifier l\'objectif' : 'Nouvel objectif'}</h2>
+    <label class="field"><span class="label">Nom</span><input class="input" name="name" required maxlength="50" value="${esc(g.name)}" placeholder="Courir un semi-marathon" autocomplete="off"></label>
+    <div class="field"><span class="label">Icône</span><div class="choices emoji">${[...new Set([g.icon, ...GOAL_ICONS])].map(e => choice('icon', e, e, e === g.icon)).join('')}</div></div>
+    <div class="field"><span class="label">Attribut récompensé</span><div class="choices">${Object.entries(ATTRS).map(([k, a]) => choice('attr', k, `${attrIcon(k)} ${a.label}`, k === g.attr)).join('')}</div></div>
+    ${g.type === 'quests' ? `<div class="field"><span class="label">Quêtes qui comptent</span><div class="choices">${quests.map(h => choice('hids', h.id, `${esc(h.icon)} ${esc(h.name)}`, g.hids.includes(h.id), 'checkbox')).join('') || '<span class="muted small">Crée d\'abord une quête.</span>'}</div></div>
+      <label class="field"><span class="label">Nombre de quêtes à terminer</span><input class="input" name="target" type="number" min="5" max="5000" required value="${g.target}"></label>`
+    : `<div class="grid2"><label class="field"><span class="label">Objectif</span><input class="input" name="target" type="number" min="1" step="any" required value="${g.target}"></label>
+      <label class="field"><span class="label">Unité</span><input class="input" name="unit" maxlength="16" required value="${esc(g.unit)}" placeholder="livres"></label></div>`}
+    <label class="field"><span class="label">Échéance (facultatif)</span><input class="input" type="date" name="deadline" min="${addDays(today(), 7)}" value="${g.deadline || ''}"></label>
+    <div class="actions">
+      ${edit ? `<button type="button" class="btn danger" data-act="goalDel" data-id="${edit.id}">${edit.doneAt ? 'Retirer' : 'Abandonner'}</button>` : '<button type="button" class="btn" data-act="goalNew">Retour</button>'}
+      <button class="btn primary">Enregistrer</button>
+    </div>
+  </form>`);
+}
+// Marque les objectifs atteints (appelé après chaque changement).
+function goalCheck() {
+  for (const g of state.goals) {
+    if (g.archived) continue;
+    const tl = goalTimeline(g), hit = tl.find(([, v]) => v >= g.target);
+    if (g.doneAt) { if (!hit) delete g.doneAt; else g.doneAt = hit[0]; continue; } // quête décochée : l'objectif redevient en cours
+    if (hit) { g.doneAt = hit[0]; toast(`🏆 Objectif atteint : ${g.name} !`, true); }
+  }
+}
+Object.assign(actions, {
+  goal: id => goalSheet(id),
+  goalNew: () => (state.goals.filter(g => !g.doneAt && !g.archived).length >= GOAL_MAX ? toast(`${GOAL_MAX} objectifs en cours au maximum`) : goalNewSheet()),
+  goalForm: key => goalForm(key),
+  goalEdit: id => goalForm(id),
+  goalDel: id => {
+    const g = state.goals.find(x => x.id === id);
+    if (!confirm(g.doneAt ? 'Retirer cet objectif de la liste ? L\'XP gagné est conservé.' : 'Abandonner cet objectif ? L\'XP des jalons déjà atteints est conservé.')) return;
+    g.archived = today(); closeSheet(); mutate(() => {});
+  },
+  goalUndo: id => { const g = state.goals.find(x => x.id === id); g.log.pop(); mutate(() => {}); goalSheet(id); },
+});
+document.addEventListener('submit', e => {
+  const form = e.target, kind = form.dataset.form;
+  if (kind !== 'goal' && kind !== 'goalAdd') return;
+  e.preventDefault();
+  const fd = new FormData(form), id = form.dataset.id;
+  if (kind === 'goalAdd') {
+    const v = +String(fd.get('v')).replace(',', '.');
+    if (!Number.isFinite(v) || !v) return toast('Valeur invalide');
+    const g = state.goals.find(x => x.id === id);
+    mutate(() => { (g.log ||= []).push({ d: today(), v }); goalCheck(); });
+    toast(`${g.icon} +${goalNum(v)} ${g.unit}`);
+    return goalSheet(id);
+  }
+  const type = form.dataset.type, data = { name: fd.get('name').trim(), icon: fd.get('icon') || '🎯', attr: fd.get('attr') || 'discipline', target: Math.max(1, +String(fd.get('target')).replace(',', '.') || 1), deadline: fd.get('deadline') || '' };
+  if (type === 'quests') { data.hids = fd.getAll('hids'); if (!data.hids.length) return toast('Choisis au moins une quête'); data.target = Math.max(5, Math.round(data.target)); }
+  else data.unit = fd.get('unit').trim();
+  if (!data.name) return;
+  let gid = id;
+  mutate(() => {
+    if (id) Object.assign(state.goals.find(x => x.id === id), data);
+    else { gid = uid(); state.goals.push({ id: gid, type, createdAt: today(), log: [], ...data }); }
+    goalCheck();
+  });
+  goalSheet(gid);
+});
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();

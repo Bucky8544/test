@@ -427,3 +427,32 @@ h1, h2, h3, p { margin: 0; }
 .month-boss p { margin: 0; line-height: 1.35; }
 .month-boss.won { border-color: var(--ok); } .month-boss.won .small { color: var(--ok); }
 .month-boss.lost .small { color: var(--danger); }
+
+/* objectifs */
+.goal { display: block; width: 100%; text-align: left; color: var(--text); }
+.goal.done { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.goal-name { font-weight: 800; font-size: 15px; }
+.goal-pct { font-weight: 900; font-stretch: var(--wide); color: var(--accent); font-variant-numeric: tabular-nums; }
+.goal-bar { position: relative; height: 10px; margin-top: 10px; background: var(--surface2); border: 1px solid var(--line); border-radius: 5px; }
+.goal-bar.big { height: 16px; border-radius: 8px; margin-top: 12px; }
+.goal-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: inherit; }
+.goal-bar span { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); }
+.goal-bar span:last-child { margin-left: -12px; }
+.goal-bar span.on { background: var(--gold); border-color: var(--text); }
+.goal-strip { display: grid; gap: 8px; margin-top: 14px; }
+.goal-strip .goal { margin: 0; padding: 12px 14px; }
+.goal-strip .goal-bar { height: 8px; margin-top: 8px; }
+.goal-strip .goal-bar span { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.goal-strip .goal-bar span:last-child { margin-left: -10px; }
+.goal-big { margin-top: 14px; display: flex; align-items: baseline; gap: 8px; }
+.goal-big b { font-size: 40px; font-weight: 900; font-stretch: var(--wide); font-variant-numeric: tabular-nums; }
+.goal-big span { color: var(--muted); font-weight: 700; }
+.goal-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.goal-steps > div { padding: 8px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface2); text-align: center; display: grid; gap: 2px; font-size: 11px; }
+.goal-steps > div.on { border-color: var(--gold); }
+.goal-steps b { font-size: 15px; }
+.goal-steps .good { color: var(--ok); font-weight: 700; }
+.goal-add { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+.goal-add .input { width: 110px; }
+.goal-add .btn { flex: 1; }
+.btn.tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; text-transform: none; letter-spacing: 0; }
