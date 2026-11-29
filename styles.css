@@ -506,3 +506,7 @@ h1, h2, h3, p { margin: 0; }
 .pet-mini { display: inline-grid; width: 18px; height: 18px; place-items: center; vertical-align: -4px; }
 .pet-chip .pet-img { width: 18px; height: 18px; display: inline-block; vertical-align: -4px; }
 .pet-egg { width: 140px; height: 140px; margin: 10px auto 0; display: grid; place-items: center; font-size: 80px; animation: petbob 2.4s ease-in-out infinite; }
+
+/* sauvegarde */
+.backup-card { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: color-mix(in srgb, var(--gold) 8%, var(--surface)); }
+.good-txt { color: var(--ok); font-weight: 700; }
