@@ -1629,6 +1629,8 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && today() !== lastDay) { lastDay = today(); ui.date = lastDay; render(); }
 });
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Mode hors-ligne. Dans un cadre isolé (aperçu), le simple accès à serviceWorker lève une erreur : on l'ignore.
+try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* indisponible ici */ }
 
-render();
+// Démarrage une fois tous les scripts chargés (game.js compris).
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => render()); else setTimeout(render);
