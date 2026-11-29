@@ -1686,4 +1686,27 @@ document.addEventListener('visibilitychange', () => {
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* indisponible ici */ }
 
 // Démarrage une fois tous les scripts chargés (game.js compris).
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => render()); else setTimeout(render);
+// Écran d'ouverture : un orbe lumineux à toucher, puis l'écran des quêtes se révèle. Une fois par ouverture de l'app.
+function showSplash() {
+  if (!state.profile || document.getElementById('splash') || window.__noSplash) return; // __noSplash : tests automatiques
+  const s = compute(), day = diffDays(today(), state.profile.startDate) + 1;
+  const el = document.createElement('div');
+  el.id = 'splash';
+  el.innerHTML = `
+    <div class="sp-top"><span class="label">Jour ${day}${day <= PROGRAM_DAYS ? ` / ${PROGRAM_DAYS}` : ''}</span><b>Ascension</b></div>
+    <button class="orb" aria-label="Entrer dans l'app">
+      <span class="orb-ring r1"></span><span class="orb-ring r2"></span><span class="orb-core"><span class="orb-lv">${s.level}</span></span>
+    </button>
+    <p class="sp-hint">Touche l'orbe pour commencer</p>`;
+  document.body.append(el);
+  const go = () => {
+    if (el.classList.contains('out')) return;
+    el.classList.add('out');
+    try { navigator.vibrate?.(20); } catch (e) { /* indisponible */ }
+    setTimeout(() => el.remove(), 700);
+  };
+  el.querySelector('.orb').addEventListener('click', go);
+  el.querySelector('.orb').focus();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { render(); showSplash(); }); else setTimeout(() => { render(); showSplash(); });
