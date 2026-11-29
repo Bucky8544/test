@@ -196,7 +196,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], lastBackup: '', ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, talents: {}, dungeon: null, pet: null, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -520,6 +520,7 @@ function viewToday(s) {
     <div class="row between"><span>Niveau ${s.level}</span><span>${s.into} / ${s.need} XP</span></div>
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
+  ${isToday ? backupCard() : ''}
   ${moodCard(k)}
   ${isToday ? goalStrip() + bossCard(s) + campCards() : ''}
   ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
@@ -767,15 +768,18 @@ function viewProfile(s) {
     ${active.length ? active.map(h => `<button class="list-item" data-act="edit" data-id="${h.id}"><span style="font-size:22px">${esc(h.icon)}</span><span class="t">${esc(h.name)}<br><span class="muted small">${habitDesc(h)}</span></span><span class="muted">›</span></button>`).join('') : '<p class="muted small">Aucune quête active.</p>'}
   </div>
   <div class="card">
-    <span class="label">Données</span>
-    <p class="muted small" style="margin-bottom:12px">Tout est stocké sur cet appareil. Exporte régulièrement une sauvegarde.</p>
-    <div class="btn-col">
-      <button class="btn" data-act="export">⬇️ Exporter une sauvegarde</button>
+    <span class="label">Données et sauvegarde</span>
+    <p class="muted small" style="margin:6px 0 10px">Tout est enregistré automatiquement, mais uniquement sur cet appareil. Garde une copie ailleurs (Drive, e-mail…) pour ne rien perdre.</p>
+    <div class="stat-row"><span>💾</span><span class="name">Dernière sauvegarde</span><span class="small ${backupAge() == null || backupAge() >= BACKUP_EVERY ? 'bad-txt' : 'good-txt'}" style="margin-left:auto">${backupLabel()}</span></div>
+    <div class="stat-row"><span>🛡️</span><span class="name">Stockage protégé</span>${state.persisted ? '<span class="small good-txt" style="margin-left:auto">Oui</span>' : '<button class="chip" style="margin-left:auto" data-act="protect">Activer</button>'}</div>
+    <div class="btn-col" style="margin-top:12px">
+      <button class="btn primary" data-act="backup">💾 Envoyer une sauvegarde</button>
+      <button class="btn" data-act="export">⬇️ Télécharger le fichier</button>
       <button class="btn" data-act="import">⬆️ Importer une sauvegarde</button>
       <button class="btn" data-act="restart">🔁 Relancer le programme au jour 1</button>
       <button class="btn danger" data-act="reset">🗑️ Tout effacer</button>
     </div>
-    <input type="file" id="file" accept="application/json,.json" hidden>
+    <input type="file" id="file" accept="application/json,.json,text/plain,.txt" hidden>
   </div>`;
 }
 
@@ -898,13 +902,7 @@ const actions = {
     else h.archivedAt = entry(t, id)?.s === 'done' ? addDays(t, 1) : t;
     closeSheet(); save(); render();
   },
-  export: () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-    a.download = `ascension-${today()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  },
+  export: () => downloadBackup(),
   import: () => $('file').click(),
   restart: () => {
     if (!confirm('Relancer le programme au jour 1 ? Ton XP et ton historique sont conservés.')) return;
@@ -963,7 +961,7 @@ document.addEventListener('change', e => {
       const s = JSON.parse(txt);
       if (!s || !s.profile || !Array.isArray(s.habits) || typeof s.log !== 'object') throw new Error('format');
       if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-      state = normalize(s); ui.date = today(); save(); render(); toast('Sauvegarde importée');
+      state = normalize(s); ui.date = today(); save(); render(); toast('Sauvegarde importée'); protectStorage(true);
     }).catch(() => toast('⚠️ Fichier de sauvegarde invalide'));
   }
 });
@@ -2245,6 +2243,67 @@ document.addEventListener('submit', e => {
   goalSheet(gid);
 });
 
+/* ---------- sauvegardes ---------- */
+const BACKUP_EVERY = 7; // jours entre deux rappels
+const BACKUP_SNOOZE = 3; // « Plus tard » : rappel repoussé de 3 jours
+const backupAge = () => (state.lastBackup ? diffDays(today(), state.lastBackup) : null);
+const backupLabel = () => { const n = backupAge(); return n == null ? 'jamais' : n === 0 ? 'aujourd\'hui' : n === 1 ? 'hier' : `il y a ${n} jours`; };
+function backupDue() {
+  if (!state.profile || diffDays(today(), state.profile.startDate) < BACKUP_EVERY) return false; // pas la première semaine
+  if (state.backupSnooze && state.backupSnooze > today()) return false;
+  const n = backupAge();
+  return n == null || n >= BACKUP_EVERY;
+}
+function backupCard() {
+  if (!backupDue()) return '';
+  return `<div class="card backup-card">
+    <div class="row" style="gap:12px"><span style="font-size:28px">💾</span>
+      <div style="flex:1"><b>Pense à ta sauvegarde</b><br><span class="muted small">Dernière sauvegarde : ${backupLabel()}. Tes données ne sont que sur ce téléphone.</span></div></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-act="backupLater">Plus tard</button><button class="btn primary" style="flex:2" data-act="backup">Sauvegarder</button></div>
+  </div>`;
+}
+// Fichier de sauvegarde. Le partage Android n'accepte pas tous les types : on tente le JSON, puis du texte (le contenu reste du JSON).
+function backupFile(type) {
+  const ext = type === 'application/json' ? 'json' : 'txt';
+  return new File([JSON.stringify(state, null, 2)], `ascension-sauvegarde-${today()}.${ext}`, { type });
+}
+function markBackup() { state.lastBackup = today(); delete state.backupSnooze; save(); render(); }
+function downloadBackup() {
+  const f = backupFile('application/json'), a = document.createElement('a');
+  a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  markBackup(); toast('💾 Sauvegarde enregistrée dans Téléchargements');
+}
+async function shareBackup() {
+  try {
+    for (const type of ['application/json', 'text/plain']) {
+      const f = backupFile(type);
+      if (navigator.canShare?.({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Sauvegarde Ascension', text: `Sauvegarde Ascension du ${fmtD(today())}` });
+        markBackup(); toast('💾 Sauvegarde envoyée');
+        return;
+      }
+    }
+  } catch (e) {
+    if (e?.name === 'AbortError') return; // menu de partage fermé : rien n'est fait
+  }
+  downloadBackup(); // partage indisponible (ordinateur, aperçu) : téléchargement classique
+}
+// Stockage protégé : le navigateur s'engage à ne pas effacer les données pour libérer de la place.
+async function protectStorage(ask) {
+  try {
+    if (!navigator.storage?.persist) return;
+    let ok = await navigator.storage.persisted();
+    if (!ok && ask) ok = await navigator.storage.persist();
+    if (state.persisted !== ok) { state.persisted = ok; save(); if (ui.tab === 'profile') render(); }
+  } catch (e) { /* indisponible ici */ }
+}
+Object.assign(actions, {
+  backup: () => shareBackup(),
+  backupLater: () => { state.backupSnooze = addDays(today(), BACKUP_SNOOZE); save(); render(); },
+  protect: () => protectStorage(true).then(() => toast(state.persisted ? '🛡️ Stockage protégé' : 'Le navigateur n\'a pas accordé la protection pour l\'instant')),
+});
+
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();
 document.addEventListener('visibilitychange', () => {
@@ -2299,3 +2358,4 @@ function showSplash() {
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { render(); showSplash(); }); else setTimeout(() => { render(); showSplash(); });
+setTimeout(() => { if (state.profile) protectStorage(true); }, 1500); // une app installée l'obtient en général sans question
