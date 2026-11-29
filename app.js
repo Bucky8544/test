@@ -31,7 +31,7 @@ const QUEST_ART = { // icône → [fichier, cadrage vertical en %]
   '🧘': ['meditation', 18], '💪': ['muscu', 22], '🎯': ['objectif', 16], '🥗': ['repas', 20], '💻': ['travail', 16], '🎸': ['musique', 22], '🛏️': ['sommeil', 42], '📵': ['ecran', 18], '🤝': ['proches', 34], '🧹': ['menage', 30], '💰': ['budget', 32], '🌍': ['langues', 30], '⭐': ['generique', 30],
 };
 // Illustrations des succès débloqués (fichiers dans assets/achievements/). Sans entrée, le succès garde son emoji.
-const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10', 'mood7', 'mood30', 'mood100']);
+const ACH_ART = new Set(['first', 'd10', 'd100', 'd500', 'perfect', 'perfect7', 'perfect30', 's3', 's7', 's30', 'l5', 'l10', 'l25', 'early', 'balanced', 'master', 'l50', 'l100', 'weekly', 'abst30', 'camp', 'focus', 'once10', 'mood7', 'mood30', 'mood100', 'notes20']);
 // Emblèmes de rang illustrés (fichiers dans assets/ranks/, par nom de rang en minuscules). Sans entrée, le rang garde son emoji.
 // Icônes d'attributs illustrées (fichiers dans assets/attrs/). Sans entrée, l'attribut garde son emoji.
 const ATTR_ART = new Set(['corps', 'esprit', 'discipline', 'savoir', 'social']);
