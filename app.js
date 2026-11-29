@@ -183,7 +183,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -313,6 +313,7 @@ function compute() {
       if (typeOf(habit(id) || {}) === 'once' && habit(id)) s.onceDone++;
       dayXp += e.xp;
       s.attrs[e.attr] = (s.attrs[e.attr] || 0) + e.xp;
+      if (e.quiz) continue; // le quiz rapporte de l'XP mais ne compte pas comme une quête
       s.done++;
       if (e.t && new Date(e.t).getHours() < 8 && dkey(new Date(e.t)) === k) s.early++;
     }
@@ -487,6 +488,7 @@ function viewToday(s) {
   ${moodCard(k)}
   ${isToday ? bossCard(s) + campCards() : ''}
   ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
+  ${quizCard(k)}
   <div class="tabs">
     ${[['todo', 'À faire'], ['done', 'Terminé'], ['skip', 'Ignoré']].map(([f, l]) => `<button class="tab ${ui.filter === f ? 'on' : ''}" data-act="filter" data-id="${f}">${l}<b>${counts[f]}</b></button>`).join('')}
     <button class="icon-btn" data-act="new" aria-label="Nouvelle quête">+</button>
