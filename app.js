@@ -2274,20 +2274,23 @@ function downloadBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   markBackup(); toast('💾 Sauvegarde enregistrée dans Téléchargements');
 }
+// Un seul appel à navigator.share par toucher : un refus consomme le geste de l'utilisateur, un 2e essai serait bloqué.
+// On partage donc d'emblée un .txt (type accepté par Chrome Android, contrairement au .json ; le contenu reste du JSON).
 async function shareBackup() {
+  let why = 'partage non pris en charge par ce navigateur';
   try {
-    for (const type of ['application/json', 'text/plain']) {
-      const f = backupFile(type);
-      if (navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title: 'Sauvegarde Ascension', text: `Sauvegarde Ascension du ${fmtD(today())}` });
-        markBackup(); toast('💾 Sauvegarde envoyée');
-        return;
-      }
+    const f = backupFile('text/plain');
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [f] }))) {
+      await navigator.share({ files: [f], title: 'Sauvegarde Ascension' });
+      markBackup(); toast('💾 Sauvegarde envoyée');
+      return;
     }
   } catch (e) {
     if (e?.name === 'AbortError') return; // menu de partage fermé : rien n'est fait
+    why = e?.name === 'NotAllowedError' ? 'partage refusé par le navigateur' : `erreur ${e?.name || 'inconnue'}`;
   }
-  downloadBackup(); // partage indisponible (ordinateur, aperçu) : téléchargement classique
+  downloadBackup(); // repli : téléchargement classique
+  toast(`ℹ️ Envoi impossible (${why}) : le fichier est dans Téléchargements`, true);
 }
 // Stockage protégé : le navigateur s'engage à ne pas effacer les données pour libérer de la place.
 async function protectStorage(ask) {
