@@ -416,3 +416,14 @@ h1, h2, h3, p { margin: 0; }
 .quiz-end .quiz-big { font-size: 54px; display: block; }
 .quiz-end h2 { margin-top: 6px; }
 .quiz-end .big { display: block; font-size: 44px; margin-top: 6px; }
+
+/* bilan du mois */
+.month-title { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding: 14px; border: 1.5px solid var(--gold); border-radius: var(--radius); background: color-mix(in srgb, var(--gold) 10%, var(--surface2)); }
+.month-title > span { font-size: 40px; }
+.month-title b { display: block; font-size: 22px; font-weight: 900; font-stretch: var(--wide); color: var(--gold); margin: 2px 0; }
+.month-title .label { display: block; }
+.month-boss { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface2); }
+.month-boss > span { font-size: 28px; }
+.month-boss p { margin: 0; line-height: 1.35; }
+.month-boss.won { border-color: var(--ok); } .month-boss.won .small { color: var(--ok); }
+.month-boss.lost .small { color: var(--danger); }

@@ -475,6 +475,7 @@ function render() {
     .map(([t, e, l]) => `<button data-act="tab" data-id="${t}" class="${ui.tab === t ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>`;
   tickRest();
   setTimeout(tickTimer);
+  maybeMonth();
   maybeRecap();
 }
 
@@ -683,7 +684,8 @@ function viewStats(s) {
     <div class="card"><span class="label">Quêtes terminées</span><div class="big">${s.done}</div></div>
     <div class="card"><span class="label">Journées parfaites</span><div class="big">${s.perfect}</div></div>
   </div>
-  <button class="btn block" style="margin-top:14px" data-act="recap">📋 Bilan de la semaine dernière</button>
+  <div class="grid2" style="margin-top:14px"><button class="btn" data-act="recap">📋 Bilan semaine</button><button class="btn" data-act="month">🗓️ Bilan du mois</button></div>
+  ${(() => { const mt = monthTitles(); return mt.length ? `<div class="card"><span class="label">Titres du mois</span><div class="q-top" style="margin-top:10px">${mt.map(([m, [i, n]]) => `<button class="chip" data-act="month" data-id="${m}">${i} ${n} · ${parse(m + '-01').toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })}</button>`).join('')}</div></div>` : ''; })()}
   ${bossCard(s)}
   <div class="card">
     <div class="row between" style="margin-bottom:12px"><span class="label">Série et titre</span><span class="chip">🔥 ${s.gstreak} j</span></div>
@@ -1953,6 +1955,123 @@ document.addEventListener('submit', e => {
   ui.moodOpen = false;
   closeSheet(); mutate(() => {}); // mutate : sauvegarde, rendu et succès
 });
+
+/* ---------- bilan du mois ---------- */
+const MONTH_TITLES = {
+  tireless: ['🔥', 'Infatigable', 'Actif chaque jour du mois'],
+  perfect: ['✨', 'Perfectionniste', 'Au moins une journée parfaite sur deux'],
+  slayer: ['💀', 'Fléau des boss', 'Boss du mois vaincu'],
+  rising: ['🚀', 'Étoile montante', 'Au moins 30 % d\'XP de plus que le mois précédent'],
+  sunny: ['☀️', 'Rayon de soleil', 'Humeur moyenne de 4 sur 5 ou plus'],
+  corps: ['💪', 'Athlète', 'Corps : attribut le plus travaillé'],
+  esprit: ['🧘', 'Sage', 'Esprit : attribut le plus travaillé'],
+  discipline: ['🛡️', 'Stoïque', 'Discipline : attribut le plus travaillé'],
+  savoir: ['📚', 'Puits de science', 'Savoir : attribut le plus travaillé'],
+  social: ['🤝', 'Âme du groupe', 'Social : attribut le plus travaillé'],
+  rest: ['🌙', 'Mois de repos', 'Peu d\'activité ce mois-ci'],
+};
+const monthLabel = m => { const s = parse(m + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return s[0].toUpperCase() + s.slice(1); };
+const prevMonth = m => dkey(new Date(+m.slice(0, 4), +m.slice(5, 7) - 2, 1)).slice(0, 7);
+const nextMonth = m => dkey(new Date(+m.slice(0, 4), +m.slice(5, 7), 1)).slice(0, 7);
+const monthDays = m => { const n = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(); return Array.from({ length: n }, (_, i) => `${m}-${pad(i + 1)}`); };
+
+// Réussite d'une quête sur une période : jours prévus (quotidienne) ou semaines (hebdomadaire), jours ignorés exclus.
+function rateIn(h, days) {
+  const type = typeOf(h), t = today();
+  if (type === 'daily') {
+    let due = 0, done = 0;
+    for (const k of days) { if (k < h.createdAt || k > t || !activeOn(h, k) || !dueOn(h, k)) continue; const st = entry(k, h.id)?.s; if (st === 'skip' || (k === t && st !== 'done')) continue; due++; if (st === 'done') done++; }
+    return { due, done };
+  }
+  if (type === 'weekly') {
+    let due = 0, done = 0;
+    for (const k of days) { if (parse(k).getDay() !== 1 || k < mondayOf(h.createdAt) || addDays(k, 6) >= t) continue; due++; if (weekDone(h, k) >= h.perWeek) done++; }
+    return { due, done };
+  }
+  return { due: 0, done: 0 };
+}
+
+function monthStats(m, s = compute()) {
+  const t = today(), all = monthDays(m), days = all.filter(k => k <= t && k >= state.profile.startDate);
+  const r = { m, days: days.length, total: all.length, xp: 0, quests: 0, perfect: 0, active: 0, attrs: {}, focus: 0 };
+  for (const k of days) {
+    const done = Object.values(state.log[k] || {}).filter(e => e.s === 'done');
+    r.xp += Math.max(0, s.perDay[k] || 0); r.perfect += isPerfect(k) ? 1 : 0;
+    const quests = done.filter(e => !e.quiz && !e.focus); r.quests += quests.length; r.focus += done.filter(e => e.focus).length;
+    if (quests.length) r.active++;
+    for (const e of done) r.attrs[e.attr] = (r.attrs[e.attr] || 0) + e.xp;
+  }
+  r.top = Object.entries(r.attrs).sort((a, b) => b[1] - a[1])[0]?.[0];
+  r.sessions = state.sessions.filter(x => x.d.startsWith(m)).length;
+  // quêtes : meilleure et à travailler (au moins 4 occasions dans le mois)
+  const rated = state.habits.map(h => ({ h, ...rateIn(h, days) })).filter(x => x.due >= (typeOf(x.h) === 'weekly' ? 2 : 4)).map(x => ({ ...x, r: x.done / x.due }));
+  rated.sort((a, b) => b.r - a.r || b.due - a.due);
+  r.best = rated[0]; r.worst = rated.length > 1 && rated[rated.length - 1].r < rated[0].r ? rated[rated.length - 1] : null;
+  // humeur
+  const md = days.filter(k => state.mood[k]?.m && state.mood[k]?.e);
+  r.moodN = md.length; r.mood = avg(md.map(k => state.mood[k].m)); r.energy = avg(md.map(k => state.mood[k].e));
+  // quiz
+  const qd = days.filter(k => state.quiz[k] && state.quiz[k].ans.length >= state.quiz[k].ids.length);
+  r.quizDays = qd.length; r.quizGood = qd.reduce((a, k) => a + quizScore(state.quiz[k]), 0); r.quizTotal = qd.reduce((a, k) => a + state.quiz[k].ids.length, 0);
+  // boss
+  const b = state.bosses[m]; r.boss = b ? { ...b, progress: bossProgress(m, b) } : null; if (r.boss) r.boss.won = r.boss.progress >= b.target;
+  r.rank = RANKS.findLastIndex(x => r.xp >= x[1]);
+  return r;
+}
+function monthTitle(r, p) {
+  if (!r.quests || r.active < r.days / 4) return 'rest';
+  if (r.days >= 20 && r.active === r.days) return 'tireless';
+  if (r.days >= 10 && r.perfect >= r.days / 2) return 'perfect';
+  if (r.boss?.won) return 'slayer';
+  if (p && p.xp >= 200 && r.xp >= p.xp * 1.3) return 'rising';
+  if (r.moodN >= 10 && r.mood >= 4) return 'sunny';
+  return r.top || 'rest';
+}
+
+function monthSheet(m) {
+  const t = today(), cur = t.slice(0, 7), first = state.profile.startDate.slice(0, 7);
+  m = m || (cur > first ? prevMonth(cur) : cur);
+  const s = compute(), r = monthStats(m, s), p = m > first ? monthStats(prevMonth(m), s) : null;
+  const live = m === cur, [ti, tn, td] = MONTH_TITLES[monthTitle(r, p)];
+  const diff = (a, b) => (b == null ? '' : `<span class="chip ${a > b ? 'good' : a < b ? 'bad' : ''}">${a > b ? '▲' : a < b ? '▼' : '='} ${b ? `${Math.abs(Math.round(((a - b) / b) * 100))} %` : a ? 'nouveau' : '—'}</span>`);
+  const qLine = (x, good) => `<button class="mood-link" data-act="qstats" data-id="${x.h.id}"><span>${esc(x.h.icon)}</span><p><b>${good ? 'Meilleure quête' : 'À travailler'} · ${esc(x.h.name)}</b><br><span class="muted small">${x.done} sur ${x.due} ${typeOf(x.h) === 'weekly' ? 'semaines' : 'jours'} · ${Math.round(x.r * 100)} %</span></p></button>`;
+  openSheet(`
+    <div class="row between"><button class="icon-btn" data-act="month" data-id="${prevMonth(m)}" ${m <= first ? 'disabled' : ''} aria-label="Mois précédent">‹</button>
+      <div style="text-align:center"><h2>🗓️ ${monthLabel(m)}</h2><span class="muted small">${live ? `En cours · ${r.days} / ${r.total} jours` : 'Bilan du mois'}</span></div>
+      <button class="icon-btn" data-act="month" data-id="${nextMonth(m)}" ${m >= cur ? 'disabled' : ''} aria-label="Mois suivant">›</button></div>
+    <div class="month-title"><span>${ti}</span><div><span class="label">${live ? 'Titre en jeu' : 'Titre du mois'}</span><b>${tn}</b><span class="muted small">${td}</span></div></div>
+    <div class="stat-tiles" style="grid-template-columns:1fr 1fr">
+      <div><span class="label">XP gagné</span><b>${r.xp.toLocaleString('fr-FR')}</b>${diff(r.xp, p?.xp)}</div>
+      <div><span class="label">Quêtes</span><b>${r.quests}</b>${diff(r.quests, p?.quests)}</div>
+      <div><span class="label">Jours actifs</span><b>${r.active}<small>/${r.days}</small></b></div>
+      <div><span class="label">Journées parfaites</span><b>${r.perfect}</b></div>
+    </div>
+    <div class="q-top" style="margin-top:12px">
+      <span class="chip">${RANKS[r.rank][2]} Rang ${RANKS[r.rank][0]}</span>
+      ${r.top ? `<span class="chip attr" style="--c:${ATTRS[r.top].color}">${attrIcon(r.top)} ${ATTRS[r.top].label}</span>` : ''}
+      ${r.sessions ? `<span class="chip">🏋️ ${r.sessions} séance${r.sessions > 1 ? 's' : ''}</span>` : ''}
+      ${r.focus ? `<span class="chip">🎯 ${r.focus} bloc${r.focus > 1 ? 's' : ''}</span>` : ''}
+      ${r.quizDays ? `<span class="chip">🧠 Quiz ${r.quizGood}/${r.quizTotal}</span>` : ''}
+    </div>
+    ${r.boss ? `<div class="month-boss ${r.boss.won ? 'won' : live ? '' : 'lost'}"><span>${esc(r.boss.icon || '👹')}</span><p><b>${esc(r.boss.name)}</b><br><span class="small">${r.boss.won ? `Vaincu · +${r.boss.reward} XP` : live ? `En cours · ${r.boss.progress} / ${r.boss.target}` : `Il s'est échappé · ${r.boss.progress} / ${r.boss.target}`}</span></p></div>` : ''}
+    ${r.best || r.worst ? `<span class="label section">Tes quêtes</span>${r.best ? qLine(r.best, true) : ''}${r.worst ? qLine(r.worst, false) : ''}` : ''}
+    ${r.moodN >= 2 ? `<span class="label section">Humeur et énergie</span><p class="small" style="margin-top:6px"><b style="color:var(--accent)">●</b> humeur ${fmt1(r.mood)}/5 <b style="color:var(--gold);margin-left:8px">●</b> énergie ${fmt1(r.energy)}/5</p>${moodChart(monthDays(m))}` : ''}
+    <div class="actions"><button class="btn primary" data-act="close">${live ? 'Fermer' : 'Au mois prochain'}</button></div>`);
+}
+// Titres des mois terminés, du plus récent au plus ancien.
+function monthTitles() {
+  const out = [], cur = today().slice(0, 7), first = state.profile.startDate.slice(0, 7), s = compute();
+  for (let m = prevMonth(cur); m >= first && out.length < 12; m = prevMonth(m)) { const r = monthStats(m, s); out.push([m, MONTH_TITLES[monthTitle(r, m > first ? monthStats(prevMonth(m), s) : null)]]); }
+  return out;
+}
+// Affiché une fois, à la première ouverture d'un nouveau mois (prioritaire sur le bilan de la semaine).
+function maybeMonth() {
+  const cur = today().slice(0, 7);
+  if (state.monthSeen === cur || !$('sheet').hidden || !state.profile) return;
+  state.monthSeen = cur; save();
+  if (state.profile.startDate.slice(0, 7) < cur) { state.recapSeen = mondayOf(today()); save(); monthSheet(); } // un seul bilan à la fois
+}
+Object.assign(actions, { month: m => monthSheet(m) });
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();
