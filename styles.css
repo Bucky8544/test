@@ -456,3 +456,18 @@ h1, h2, h3, p { margin: 0; }
 .goal-add .input { width: 110px; }
 .goal-add .btn { flex: 1; }
 .btn.tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; text-transform: none; letter-spacing: 0; }
+
+/* talents */
+.talents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.talent { display: grid; gap: 3px; justify-items: start; text-align: left; padding: 10px; border-radius: var(--radius); background: var(--surface2); border: 1.5px solid var(--line); color: var(--text); position: relative; }
+.talent .t-ico { font-size: 22px; }
+.talent b { font-size: 13px; }
+.talent .t-rank { position: absolute; top: 8px; right: 10px; font-weight: 900; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.talent.on { border-color: var(--accent); }
+.talent.on .t-rank { color: var(--accent); }
+.talent.max { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface2)); }
+.talent.max .t-rank { color: var(--gold); }
+.talent.locked { opacity: .45; }
+.talent:not(:disabled):active { transform: scale(.97); }
+.talent:disabled { cursor: default; }
+.talent:not(:disabled) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }

@@ -197,7 +197,7 @@ function load() {
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
   s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], ...s };
-  s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, ...s.game };
+  s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, talents: {}, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
     const custom = s.rewards.filter(r => !old.includes(r.name)).map(r => ({ cat: 'fun', ...r }));

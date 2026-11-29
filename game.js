@@ -82,6 +82,33 @@ const G_AFFIX = [
 const affixOf = id => G_AFFIX.find(a => a[0] === id);
 const G_BOSS_GOLD = 5; // or au premier passage d'un boss : 5 × numéro de vague
 
+
+/* ---------- talents du héros ----------
+   1 point par niveau gagné dans la vraie vie. [id, branche, icône, nom, rangs max, valeur par rang, description ({v} = total)] */
+const G_BRANCHES = { atk: ['⚔️', 'Attaque'], def: ['🛡️', 'Défense'], luck: ['🍀', 'Fortune'] };
+const G_TALENTS = [
+  ['force', 'atk', '💪', 'Force', 5, 3, '+{v} % d\'attaque du héros'],
+  ['speed', 'atk', '⚡', 'Célérité', 5, 3, 'Toute l\'équipe attaque {v} % plus vite'],
+  ['oeil', 'atk', '🎯', 'Œil vif', 5, 2, '+{v} % de chance de critique pour toute l\'équipe'],
+  ['bane', 'atk', '💀', 'Tueur de boss', 3, 8, '+{v} % de dégâts contre les boss'],
+  ['vigor', 'def', '❤️', 'Vigueur', 5, 4, '+{v} % de PV pour toute l\'équipe'],
+  ['bless', 'def', '✨', 'Bénédiction', 5, 8, '+{v} % de soins'],
+  ['bark', 'def', '🌵', 'Peau d\'écorce', 3, 4, 'Le héros renvoie {v} % des dégâts reçus'],
+  ['thirst', 'def', '🩸', 'Soif de sang', 3, 3, 'Le héros récupère {v} % des dégâts infligés'],
+  ['greed', 'luck', '🪙', 'Avarice', 5, 10, '+{v} % d\'or sur les boss'],
+  ['mentor', 'luck', '📖', 'Mentor', 3, 15, '+{v} % d\'XP pour les compagnons'],
+  ['flair', 'luck', '🔮', 'Flair', 3, 8, '{v} % de chance d\'une rareté de plus dans les coffres'],
+  ['watch', 'luck', '🌙', 'Veilleur', 3, 2, '+{v} h de combat hors ligne (12 h de base)'],
+];
+const TALENT_ROW2 = 5; // points à placer dans la branche pour débloquer la 2e rangée (talents 3 et 4)
+const talentOf = id => G_TALENTS.find(t => t[0] === id);
+const tRank = id => state.game?.talents?.[id] || 0;
+const tVal = id => tRank(id) * talentOf(id)[5];
+const talentPoints = (L = compute().level) => Math.max(0, L - 1);
+const talentSpent = () => Object.values(state.game.talents || {}).reduce((a, b) => a + b, 0);
+const branchSpent = br => G_TALENTS.filter(t => t[1] === br).reduce((a, t) => a + tRank(t[0]), 0);
+const TALENT_RESET = 100; // or
+
 /* ---------- objets ---------- */
 function itemStats(slot, tier, L) {
   const v = (2 + L * 0.8) * G_TIERS[tier][3];
@@ -113,6 +140,7 @@ function makeLoot(L, rnd, boss) {
   const tiers = unlockedTiers(L);
   let tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(rnd(), 0.7) * tiers.length))];
   if (boss && tier === 0 && tiers.length > 1) tier = 1;
+  if (tVal('flair') && rnd() * 100 < tVal('flair') && tiers.includes(tier + 1)) tier++;
   const comps = recruited(L), slot = G_SLOTS[Math.floor(rnd() * G_SLOTS.length)][0];
   const it = comps.length && rnd() < 0.3 ? makeCompWeapon(comps[Math.floor(rnd() * comps.length)], tier, L) : makeItem(slot, tier, L);
   const n = tier >= 3 ? 2 : tier >= 1 || boss ? 1 : 0, pool = G_AFFIX.map(a => a[0]);
@@ -150,10 +178,21 @@ function teamOf(L, gear) {
     team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round(((bAtk + g.atk * 0.5) * s.atk + (w?.atk || 0)) * m), hp: Math.round(((bHp + g.hp * 0.5) * s.hp + (w?.hp || 0)) * m), cd: s.cd,
       look: { skin: '#f1c7a1', ...s.look }, fx: { ...(w?.fx || {}) }, clvl: cl });
   }
+  // talents
+  const hero = team[0];
+  hero.atk = Math.round(hero.atk * (1 + tVal('force') / 100));
+  if (tVal('bark')) hero.fx.epine = (hero.fx.epine || 0) + tVal('bark');
+  if (tVal('thirst')) hero.fx.vol = (hero.fx.vol || 0) + tVal('thirst');
+  for (const u of team) {
+    u.hp = Math.round(u.hp * (1 + tVal('vigor') / 100));
+    u.cd = u.cd * (1 - tVal('speed') / 100);
+    if (tVal('oeil')) u.fx = { ...u.fx, crit: (u.fx?.crit || 0) + tVal('oeil') };
+    if (tVal('bless') && u.kind === 'heal') u.healMul = 1 + tVal('bless') / 100;
+  }
   for (const [, id, stat, k] of activeBuffs()) {
     const u = team.find(x => x.id === id);
     if (!u) continue;
-    if (stat === 'heal') u.healMul = 1 + k; else u[stat] = Math.round(u[stat] * (1 + k));
+    if (stat === 'heal') u.healMul = (u.healMul || 1) + k; else u[stat] = Math.round(u[stat] * (1 + k));
     u.buffed = true;
   }
   return team;
@@ -180,7 +219,8 @@ class Battle {
     this.stage = stage; this.t = 0; this.done = false; this.win = false; this.events = [];
     this.rnd = seeded('battle' + stage + ':' + seed);
     const mk = (u, side, i) => ({ ...u, side, i, max: u.hp, cur: u.hp, cdLeft: u.cd * (0.3 + 0.15 * i), alive: true });
-    this.allies = team.map((u, i) => mk(u, 'ally', i));
+    const bane = isBoss(stage) ? 1 + tVal('bane') / 100 : 1;
+    this.allies = team.map((u, i) => mk({ ...u, atk: Math.round(u.atk * bane) }, 'ally', i));
     this.foes = waveOf(stage).map((u, i) => mk(u, 'foe', i));
   }
   hit(src, dst, mult = 1, reflected) {
@@ -236,12 +276,12 @@ function clearStage(n, quiet, L = compute().level) {
   g.best = n;
   for (const id of recruited(L)) {
     const c = g.comp[id] ||= { xp: 0, weapon: null }, before = compLevel(c.xp, L).level;
-    c.xp += n;
+    c.xp += Math.round(n * (1 + tVal('mentor') / 100));
     const after = compLevel(c.xp, L).level;
     if (after > before && !quiet) toast(`${G_SUPPORTS.find(x => x.id === id).icon} ${G_SUPPORTS.find(x => x.id === id).name} passe niveau ${after}`, true);
   }
   if (!isBoss(n)) return 0;
-  const gold = G_BOSS_GOLD * n; g.earned += gold;
+  const gold = Math.round(G_BOSS_GOLD * n * (1 + tVal('greed') / 100)); g.earned += gold;
   g.chests.push({ id: uid(), src: 'boss', stage: n, d: today() });
   if (!quiet) toast(`💀 Boss de la vague ${n} vaincu ! +${gold} 🪙 et un coffre`, true);
   return gold;
@@ -250,7 +290,7 @@ function clearStage(n, quiet, L = compute().level) {
 function catchUp() {
   const g = gstate(), now = Date.now();
   if (!g.lastSeen) { g.lastSeen = now; return; }
-  let budget = Math.min((now - g.lastSeen) / 1000, 12 * 3600);
+  let budget = Math.min((now - g.lastSeen) / 1000, (12 + tVal('watch')) * 3600);
   g.lastSeen = now;
   if (budget < 20) return;
   const L = compute().level, team = teamOf(L, g.gear), from = g.best;
@@ -458,13 +498,13 @@ function startArena() {
 function viewGame(s) {
   const g = gstate(), L = s.level, team = teamOf(L, g.gear), hero = team[0], gt = gearTotals(g.gear);
   setTimeout(startArena);
-  const tabs = `<div class="tabs" style="margin-top:12px">${[['team', 'Équipe'], ['forge', '🔨 Forgeron']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}
-    <span class="chip" style="margin-left:auto;font-size:13px;padding:7px 10px">🪙 ${s.coins.toLocaleString('fr-FR')}</span></div>`;
+  const free = talentPoints(L) - talentSpent();
+  const tabs = `<div class="tabs scroll" style="margin-top:12px">${[['team', 'Équipe'], ['talents', `Talents${free > 0 ? ` <b>${free}</b>` : ''}`], ['forge', 'Forge']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}</div>`;
   const head = `
   <div class="row between"><h1 class="page-title">Arène</h1><span class="chip xp">Record : vague <b id="arena-best">${g.best}</b></span></div>
   <p class="muted small" id="arena-stage" style="margin-top:4px">${stageLabel(g.best + 1)}</p>
   <canvas id="arena" class="arena" aria-label="Combat automatique de ton équipe"></canvas>
-  <div class="q-top" style="margin-top:10px"><span class="chip">⚔️ Puissance ${power(team)}</span><span class="chip">🗡️ ATQ ${hero.atk}</span><span class="chip">❤️ PV ${hero.hp}</span><span class="chip">👥 ${team.length} / 5</span>${Object.keys(hero.fx).length ? `<span class="chip title">${fxText(hero.fx)}</span>` : ''}</div>
+  <div class="q-top" style="margin-top:10px"><span class="chip">⚔️ Puissance ${power(team)}</span><span class="chip">🗡️ ATQ ${hero.atk}</span><span class="chip">❤️ PV ${hero.hp}</span><span class="chip">👥 ${team.length} / 5</span><span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>${Object.keys(hero.fx).length ? `<span class="chip title">${fxText(hero.fx)}</span>` : ''}</div>
   ${tabs}`;
   const buffs = activeBuffs(), at = todayAttrs();
   const extra = `
@@ -486,6 +526,7 @@ function viewGame(s) {
       <span class="btn-col" style="gap:6px"><button class="btn primary" style="padding:8px 10px" data-act="equipLoot" data-id="${i}">Équiper</button><button class="btn" style="padding:8px 10px" data-act="sellLoot" data-id="${i}">${Math.floor(it.price / 2)} 🪙</button></span>
     </div>`; }).join('')}
   </div>` : ''}`;
+  if (ui.game === 'talents') return head + viewTalents(L, s);
   if (ui.game === 'forge') {
     ensureStock();
     return head + `
@@ -531,6 +572,26 @@ function viewGame(s) {
   <p class="muted small" style="margin-top:12px">Ton équipe combat seule, même quand l'app est fermée (jusqu'à 12 h de rattrapage). Les quêtes la rendent plus forte : l'XP fait monter ton niveau, l'or achète l'équipement. Chaque boss vaincu pour la première fois rapporte de l'or et un coffre, comme chaque journée parfaite. Les objets de coffre peuvent porter des effets spéciaux : ${G_AFFIX.map(a => `${a[2]} ${a[1].toLowerCase()} (${a[5]})`).join(', ')}.</p>`;
 }
 
+
+function viewTalents(L, s) {
+  const pts = talentPoints(L), free = pts - talentSpent();
+  return `
+  <div class="card">
+    <div class="row between"><span class="label">Points de talent</span><span class="chip ${free ? 'xp' : ''}">${free} à placer · ${pts} au total</span></div>
+    <p class="muted small" style="margin-top:6px">Chaque niveau gagné dans la vraie vie donne un point. La 2e rangée d'une branche s'ouvre après ${TALENT_ROW2} points placés dans sa 1re rangée.</p>
+  </div>
+  ${Object.entries(G_BRANCHES).map(([br, [bi, bn]]) => { const sp = branchSpent(br); return `<div class="card talent-branch">
+    <div class="row between"><span class="label">${bi} ${bn}</span><span class="chip">${sp} pt${sp > 1 ? 's' : ''}</span></div>
+    <div class="talents">${G_TALENTS.filter(t => t[1] === br).map((t, j) => {
+      const [id, , icon, name, max, per, desc] = t, r = tRank(id), locked = j >= 2 && G_TALENTS.filter(x => x[1] === br).slice(0, 2).reduce((a, x) => a + tRank(x[0]), 0) < TALENT_ROW2;
+      const can = free > 0 && r < max && !locked;
+      return `<button class="talent ${r ? 'on' : ''} ${r === max ? 'max' : ''} ${locked ? 'locked' : ''}" data-act="talentUp" data-id="${id}" ${can ? '' : 'disabled'}>
+        <span class="t-ico">${locked ? '🔒' : icon}</span><b>${name}</b><span class="t-rank">${r} / ${max}</span>
+        <span class="small muted">${desc.replace('{v}', r ? r * per : per)}${r && r < max ? ` · prochain : ${(r + 1) * per}` : ''}</span></button>`;
+    }).join('')}</div></div>`; }).join('')}
+  ${talentSpent() ? `<button class="btn block" style="margin-top:12px" data-act="talentReset" ${s.coins >= TALENT_RESET ? '' : 'disabled'}>↩️ Redistribuer les points · ${TALENT_RESET} 🪙</button>` : ''}`;
+}
+
 function equipItem(item) {
   const g = gstate(), old = equippedFor(item);
   if (old) g.earned += Math.floor(old.price / 4);
@@ -540,6 +601,17 @@ function equipItem(item) {
 }
 Object.assign(actions, {
   gameTab: id => { ui.game = id; render(); },
+  talentUp: id => {
+    const t = talentOf(id), g = gstate(), L = compute().level;
+    if (talentPoints(L) - talentSpent() <= 0 || tRank(id) >= t[4]) return;
+    (g.talents ||= {})[id] = tRank(id) + 1; save(); render();
+    try { navigator.vibrate?.(15); } catch (e) { /* vibration indisponible */ }
+  },
+  talentReset: () => {
+    const g = gstate();
+    if (compute().coins < TALENT_RESET || !confirm(`Redistribuer tous tes points de talent pour ${TALENT_RESET} 🪙 ?`)) return;
+    g.talents = {}; g.spent += TALENT_RESET; save(); render(); toast('🌳 Points de talent récupérés');
+  },
   trainComp: id => {
     const g = gstate(), c = g.comp[id] ||= { xp: 0, weapon: null }, lv = compLevel(c.xp), cost = trainCost(lv.level), sp = G_SUPPORTS.find(x => x.id === id);
     if (compute().coins < cost || lv.capped) return;
