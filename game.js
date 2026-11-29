@@ -41,7 +41,7 @@ const G_FOE_FILES = [
   ['z7-calmar', 'z7-pieuvre', 'z7-requin', 'z7-boss'], ['z8-gobelin', 'z8-diablotin', 'z8-automate', 'z8-boss'],
 ];
 // Fonds de zone illustrés (assets/arena/z1.webp … z8.webp). Sans entrée, la zone garde son décor dessiné.
-const G_BACKS = new Set([]);
+const G_BACKS = new Set(['z1']);
 const G_IMG = {};
 function backdrop(zi) {
   const id = 'z' + (zi + 1);
