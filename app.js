@@ -196,7 +196,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], lastBackup: '', ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], lastBackup: '', tquiz: { best: {}, runs: [], xpDay: '' }, ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, talents: {}, dungeon: null, pet: null, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -2244,7 +2244,7 @@ document.addEventListener('submit', e => {
   goalSheet(gid);
 });
 
-const APP_VERSION = 'ascension-v145'; // même nom que le cache de sw.js : les deux changent ensemble
+const APP_VERSION = 'ascension-v146'; // même nom que le cache de sw.js : les deux changent ensemble
 /* ---------- sauvegardes ---------- */
 const BACKUP_EVERY = 7; // jours entre deux rappels
 const BACKUP_SNOOZE = 3; // « Plus tard » : rappel repoussé de 3 jours
