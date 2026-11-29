@@ -2252,7 +2252,27 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Mode hors-ligne. Dans un cadre isolé (aperçu), le simple accès à serviceWorker lève une erreur : on l'ignore.
-try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* indisponible ici */ }
+// Mises à jour automatiques : à chaque ouverture (et au retour dans l'app), on demande au navigateur de vérifier sw.js.
+// Une nouvelle version s'installe en arrière-plan puis prend la main : on recharge tout de suite si rien n'est en cours,
+// sinon au prochain passage en arrière-plan, pour ne jamais couper une saisie.
+try {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let pending = false;
+    const apply = () => { if (pending) location.reload(); };
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.hidden) apply(); else reg.update().catch(() => {}); });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || pending) return; // première installation : rien à recharger
+      pending = true;
+      const busy = !$('sheet').hidden || state.timer || state.active || document.activeElement?.matches('input, textarea, select');
+      if (!busy) location.reload();
+      else toast('✨ Nouvelle version prête : elle s\'appliquera à la prochaine ouverture', true);
+    });
+  }
+} catch (e) { /* indisponible ici */ }
 
 // Démarrage une fois tous les scripts chargés (game.js compris).
 // Écran d'ouverture : un orbe lumineux à toucher, puis l'écran des quêtes se révèle. Une fois par ouverture de l'app.
