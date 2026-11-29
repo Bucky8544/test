@@ -183,7 +183,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -484,6 +484,7 @@ function viewToday(s) {
     <div class="row between"><span>Niveau ${s.level}</span><span>${s.into} / ${s.need} XP</span></div>
     <div class="bar"><i style="width:${(s.into / s.need) * 100}%"></i></div>
   </div>
+  ${moodCard(k)}
   ${isToday ? bossCard(s) + campCards() : ''}
   ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
   <div class="tabs">
@@ -609,10 +610,11 @@ function questCard(h, k) {
 
 function viewStats(s) {
   const tabs = `<h1 class="page-title">Progression</h1>
-  <div class="tabs" style="margin-top:12px">${[['stats', 'Stats'], ['quests', 'Quêtes'], ['measures', 'Mesures'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
+  <div class="tabs scroll" style="margin-top:12px">${[['stats', 'Stats'], ['quests', 'Quêtes'], ['mood', 'Humeur'], ['measures', 'Mesures'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
   if (ui.sub === 'measures') return tabs + viewMeasures();
   if (ui.sub === 'ach') return tabs + viewAch();
   if (ui.sub === 'quests') return tabs + viewQuestStats();
+  if (ui.sub === 'mood') return tabs + viewMood();
   const p = state.profile, t = today();
   // XP sur 14 jours
   const days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -1767,6 +1769,7 @@ function statsSheet(id) {
     <p class="muted small" style="margin-top:4px">${habitDesc(h)} · depuis le ${fmtD(h.createdAt)}</p>
     <p class="insight">${questInsight(h, st)}</p>
     <div class="stat-tiles">${tiles.map(([l, v]) => `<div><span class="label">${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${(() => { const q = questMood(h); return q ? `<span class="label section">Humeur et énergie</span><p class="small" style="margin-top:8px">${questMoodLine(h, q)}</p>` : ''; })()}
     ${wdBlock}${trend}
     <div class="actions"><button class="btn" data-act="menu" data-id="${id}">Retour</button><button class="btn primary" data-act="close">Fermer</button></div>`);
 }
@@ -1790,6 +1793,126 @@ function viewQuestStats() {
   ${scored.length ? `<div class="card"><span class="label">Du plus fragile au plus solide</span>${scored.map(row).join('')}</div>` : '<div class="empty"><span class="e">📊</span>Pas encore de quête à analyser.</div>'}
   ${abst.length ? `<div class="card"><span class="label">Abstinences</span>${abst.map(row).join('')}</div>` : ''}`;
 }
+
+/* ---------- journal d'humeur et d'énergie ---------- */
+const MOODS = [['😫', 'Très dur'], ['😕', 'Bof'], ['😐', 'Neutre'], ['🙂', 'Bien'], ['😄', 'Au top']];
+const ENERGY = ['À plat', 'Fatigué', 'Correct', 'En forme', 'Plein d\'énergie'];
+const MOOD_DAYS = 7; // on peut remplir les 7 derniers jours
+const moodOf = k => state.mood[k];
+const fmt1 = n => n.toFixed(1).replace('.', ',');
+const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const energyBars = n => `<span class="nrg">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+
+// Carte de l'écran du jour : sélection en deux touches, repliée une fois remplie.
+function moodCard(k) {
+  if (diffDays(today(), k) >= MOOD_DAYS) return '';
+  const m = moodOf(k) || {}, full = m.m && m.e;
+  if (full && !ui.moodOpen) return `<button class="card mood-sum" data-act="moodOpen">
+    <span class="mood-face">${MOODS[m.m - 1][0]}</span>
+    <span class="t"><b>${MOODS[m.m - 1][1]}</b> · ${ENERGY[m.e - 1].toLowerCase()}${m.n ? `<br><span class="muted small">« ${esc(m.n.length > 60 ? m.n.slice(0, 60) + '…' : m.n)} »</span>` : ''}</span>
+    ${energyBars(m.e)}</button>`;
+  return `<div class="card mood-card">
+    <div class="row between"><span class="label">${k === today() ? 'Comment tu te sens ?' : 'Ton humeur ce jour-là'}</span>${full ? '<button class="link" data-act="moodOpen">Replier</button>' : ''}</div>
+    <div class="mood-row">${MOODS.map(([e, l], i) => `<button class="mood-pick ${m.m === i + 1 ? 'on' : ''}" data-act="moodSet" data-id="m${i + 1}" aria-label="${l}">${e}</button>`).join('')}</div>
+    <span class="label" style="margin-top:12px;display:block">Énergie</span>
+    <div class="mood-row">${ENERGY.map((l, i) => `<button class="nrg-pick ${m.e === i + 1 ? 'on' : ''}" data-act="moodSet" data-id="e${i + 1}" aria-label="${l}">${energyBars(i + 1)}</button>`).join('')}</div>
+    <div class="row between" style="margin-top:10px"><span class="muted small">${m.e ? ENERGY[m.e - 1] : 'Une note rapide, croisée avec tes quêtes.'}</span><button class="link" data-act="moodNote">✏️ ${m.n ? 'Modifier la note' : 'Ajouter une note'}</button></div>
+  </div>`;
+}
+
+// Moyennes d'humeur et d'énergie selon qu'une condition est vraie ou non ce jour-là.
+function splitBy(days, test) {
+  const yes = days.filter(test), no = days.filter(k => !test(k));
+  const f = (a, key) => avg(a.map(k => state.mood[k][key]));
+  return { n1: yes.length, n0: no.length, m1: f(yes, 'm'), m0: f(no, 'm'), e1: f(yes, 'e'), e0: f(no, 'e') };
+}
+const moodDays = () => Object.keys(state.mood).filter(k => state.mood[k].m && state.mood[k].e).sort();
+// Lien entre une quête et l'humeur : uniquement les jours où la quête était prévue, avec au moins 3 jours de chaque côté.
+function questMood(h, days = moodDays()) {
+  const type = typeOf(h);
+  if (type === 'abstain' || type === 'once') return null;
+  const pool = days.filter(k => k >= h.createdAt && k < today() && (type === 'weekly' || dueOn(h, k)) && entry(k, h.id)?.s !== 'skip');
+  const r = splitBy(pool, k => entry(k, h.id)?.s === 'done');
+  if (r.n1 < 3 || r.n0 < 3) return null;
+  return { ...r, dm: r.m1 - r.m0, de: r.e1 - r.e0 };
+}
+function questMoodLine(h, q) {
+  const big = Math.abs(q.de) >= Math.abs(q.dm) ? ['énergie', q.e1, q.e0, q.de] : ['humeur', q.m1, q.m0, q.dm];
+  if (Math.abs(big[3]) < 0.3) return `Pas de différence nette sur ton humeur ou ton énergie.`;
+  return `Les jours où tu la fais, ton ${big[0]} est à <b>${fmt1(big[1])}</b> contre ${fmt1(big[2])} sinon (${big[3] > 0 ? '+' : '−'}${fmt1(Math.abs(big[3]))}).`;
+}
+
+// Courbe sur 30 jours : humeur (orange) et énergie (or), trous quand rien n'est noté.
+function moodChart(days) {
+  const W = 300, H = 110, x = i => 6 + (i * (W - 12)) / (days.length - 1), y = v => H - 8 - ((v - 1) / 4) * (H - 16);
+  const line = key => { let d = '', pen = false; days.forEach((k, i) => { const v = state.mood[k]?.[key]; if (v) { d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; } else pen = false; }); return d; };
+  const dots = (key, c) => days.map((k, i) => { const v = state.mood[k]?.[key]; return v ? `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="${c}"/>` : ''; }).join('');
+  return `<svg class="mood-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Humeur et énergie sur 30 jours">
+    ${[1, 3, 5].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="${v === 3 ? '3 4' : ''}"/>`).join('')}
+    <path d="${line('e')}" fill="none" stroke="var(--gold)" stroke-width="2"/><path d="${line('m')}" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    ${dots('e', 'var(--gold)')}${dots('m', 'var(--accent)')}</svg>`;
+}
+
+function viewMood() {
+  const t = today(), days = moodDays();
+  const cta = moodOf(t)?.m && moodOf(t)?.e ? '' : `<button class="btn primary block" style="margin-top:14px" data-act="moodToday">${moodOf(t) ? 'Compléter' : 'Noter'} mon humeur du jour</button>`;
+  if (days.length < 1) return `${cta}<div class="empty"><span class="e">🌤️</span>Note ton humeur et ton énergie chaque jour depuis l'écran des quêtes.<br>Après quelques jours, tu verras ici ce qui te fait du bien.</div>`;
+  const last = n => Array.from({ length: n }, (_, i) => addDays(t, i - n + 1));
+  const wk = last(7).filter(k => days.includes(k)), pw = last(14).slice(0, 7).filter(k => days.includes(k));
+  const a = (ks, key) => avg(ks.map(k => state.mood[k][key]));
+  const tile = (label, key) => { const c = a(wk, key), p = a(pw, key); return `<div><span class="label">${label}</span><b>${c == null ? '—' : fmt1(c)}<small>/5</small></b><span class="muted small">moyenne 7 j</span>${c != null && p != null ? `<span class="small" style="color:${c >= p ? 'var(--ok)' : 'var(--danger)'}">${c >= p ? '▲' : '▼'} ${fmt1(Math.abs(c - p))} vs avant</span>` : ''}</div>`; };
+  // jours de la semaine
+  const wd = DAY_ORDER.map(i => { const ks = days.filter(k => parse(k).getDay() === i); return { i, m: a(ks, 'm'), e: a(ks, 'e'), n: ks.length }; });
+  // quêtes qui comptent le plus
+  const links = state.habits.filter(h => !h.archivedAt).map(h => ({ h, q: questMood(h, days) })).filter(x => x.q).sort((x, y) => Math.max(Math.abs(y.q.de), Math.abs(y.q.dm)) - Math.max(Math.abs(x.q.de), Math.abs(x.q.dm)));
+  const perf = splitBy(days.filter(k => k < t && dueList(k).length), isPerfect);
+  const notes = days.filter(k => state.mood[k].n).reverse().slice(0, 8);
+  const sleepy = days.length >= 5 && a(days.slice(-5), 'e') <= 2.2;
+  return `${cta}
+  <div class="stat-tiles">${tile('Humeur', 'm')}${tile('Énergie', 'e')}<div><span class="label">Jours notés</span><b>${days.length}</b><span class="muted small">depuis le ${fmtD(days[0])}</span></div></div>
+  ${sleepy ? '<p class="insight">Ton énergie est basse depuis 5 jours. Pense au sommeil et garde des quêtes légères : la série compte plus que l\'intensité.</p>' : ''}
+  <div class="card"><div class="row between"><span class="label">30 derniers jours</span><span class="small"><b style="color:var(--accent)">●</b> humeur <b style="color:var(--gold);margin-left:8px">●</b> énergie</span></div>${moodChart(last(30))}</div>
+  <div class="card"><span class="label">Ce qui joue sur ton moral</span>
+    ${perf.n1 >= 3 && perf.n0 >= 3 ? `<div class="mood-link"><span>⭐</span><p><b>Journées parfaites</b><br><span class="muted small">Humeur ${fmt1(perf.m1)} contre ${fmt1(perf.m0)} les autres jours · énergie ${fmt1(perf.e1)} contre ${fmt1(perf.e0)}.</span></p></div>` : ''}
+    ${links.length ? links.slice(0, 5).map(({ h, q }) => `<button class="mood-link" data-act="qstats" data-id="${h.id}"><span>${esc(h.icon)}</span><p><b>${esc(h.name)}</b><br><span class="muted small">${questMoodLine(h, q)}</span></p></button>`).join('') : `<p class="muted small" style="margin-top:8px">Il faut au moins 3 jours notés où une quête est faite, et 3 où elle ne l'est pas, pour comparer. Continue à noter !</p>`}
+  </div>
+  <div class="card"><span class="label">Par jour de la semaine</span>
+    <div class="wd-bars">${wd.map(({ i, m, e, n }) => `<div title="${n} jour(s) noté(s)"><span>${m == null ? '' : MOODS[Math.round(m) - 1][0]}</span><i style="height:${m == null ? 4 : ((m - 1) / 4) * 85 + 6}%;background:var(--accent)"></i><b>${DAYS[i]}</b><span>${e == null ? '—' : `⚡${fmt1(e)}`}</span></div>`).join('')}</div>
+  </div>
+  ${notes.length ? `<div class="card"><span class="label">Tes dernières notes</span>${notes.map(k => `<div class="mood-note"><span>${MOODS[state.mood[k].m - 1][0]}</span><p><span class="muted small">${fmtD(k)} · énergie ${state.mood[k].e}/5</span><br>${esc(state.mood[k].n)}</p></div>`).join('')}</div>` : ''}`;
+}
+
+function moodNoteSheet(k = ui.date) {
+  const m = moodOf(k) || {};
+  openSheet(`<form data-form="mood" data-id="${k}">
+    <h2>✏️ Note du ${fmtD(k)}</h2>
+    <label class="field"><span class="label">Ce qui a marqué ta journée</span><textarea class="input" name="n" rows="4" maxlength="280" placeholder="Bien dormi, réunion stressante, séance au top…">${esc(m.n || '')}</textarea></label>
+    <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">Enregistrer</button></div>
+  </form>`);
+}
+
+Object.assign(actions, {
+  moodSet: v => {
+    const k = ui.date, cur = (state.mood[k] ||= {}), key = v[0], n = +v.slice(1);
+    const was = cur.m && cur.e;
+    cur[key] = n; cur.t = Date.now();
+    if (!was && cur.m && cur.e) { ui.moodOpen = false; toast(`${MOODS[cur.m - 1][0]} Journal mis à jour`); }
+    save(); render();
+  },
+  moodOpen: () => { ui.moodOpen = !ui.moodOpen; render(); },
+  moodNote: () => moodNoteSheet(),
+  moodToday: () => { ui.tab = 'today'; ui.date = today(); ui.moodOpen = true; render(); window.scrollTo(0, 0); },
+});
+document.addEventListener('submit', e => {
+  const form = e.target;
+  if (form.dataset.form !== 'mood') return;
+  e.preventDefault();
+  const k = form.dataset.id, n = new FormData(form).get('n').trim();
+  const cur = (state.mood[k] ||= {});
+  if (n) cur.n = n; else delete cur.n;
+  if (!Object.keys(cur).some(x => x !== 't')) delete state.mood[k];
+  save(); closeSheet(); render();
+});
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();

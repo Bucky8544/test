@@ -86,6 +86,9 @@ h1, h2, h3, p { margin: 0; }
 .tab b { opacity: .7; margin-left: 4px; }
 .tab.on { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: 3px 3px 0 rgba(243, 236, 220, .35); }
 .tabs .icon-btn { margin-left: auto; font-size: 22px; }
+.tabs.scroll { overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px 6px; }
+.tabs.scroll::-webkit-scrollbar { display: none; }
+.tabs.scroll .tab { flex: none; white-space: nowrap; }
 
 .quest {
   position: relative; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px;
@@ -362,3 +365,25 @@ h1, h2, h3, p { margin: 0; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-12px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
+
+/* journal d'humeur */
+.mood-card .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.mood-pick, .nrg-pick { height: 46px; border-radius: var(--radius); background: var(--surface2); border: 1.5px solid var(--line); font-size: 24px; display: grid; place-items: center; transition: transform .12s; }
+.mood-pick:not(.on) { filter: grayscale(.7); opacity: .75; }
+.mood-pick.on, .nrg-pick.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface2)); transform: translateY(-2px); filter: none; opacity: 1; }
+.mood-pick:active, .nrg-pick:active { transform: scale(.92); }
+.nrg { display: inline-flex; gap: 2px; align-items: flex-end; height: 18px; }
+.nrg i { width: 4px; background: color-mix(in srgb, var(--text) 22%, transparent); border-radius: 1px; }
+.nrg i:nth-child(1) { height: 30%; } .nrg i:nth-child(2) { height: 47%; } .nrg i:nth-child(3) { height: 64%; } .nrg i:nth-child(4) { height: 82%; } .nrg i:nth-child(5) { height: 100%; }
+.nrg i.on { background: var(--gold); }
+.link { background: none; border: 0; color: var(--accent); font-weight: 800; font-size: 13px; padding: 4px 0; }
+.mood-sum { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--text); }
+.mood-sum .mood-face { font-size: 30px; }
+.mood-sum .t { flex: 1; font-size: 14px; line-height: 1.35; }
+.mood-chart { width: 100%; height: 120px; margin-top: 10px; display: block; }
+.mood-link, .mood-note { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; color: var(--text); padding: 12px 0; border-bottom: 1px solid var(--line); background: none; border-inline: 0; border-top: 0; font-size: 14px; }
+.mood-link:last-child, .mood-note:last-child { border-bottom: 0; }
+.mood-link > span, .mood-note > span { font-size: 22px; flex: none; }
+.mood-link p, .mood-note p { margin: 0; line-height: 1.4; }
+.stat-tiles small { font-size: 12px; opacity: .6; margin-left: 2px; }
+.stat-tiles > div > .small { display: block; margin-top: 4px; }
