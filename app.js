@@ -780,6 +780,7 @@ function viewProfile(s) {
       <button class="btn danger" data-act="reset">🗑️ Tout effacer</button>
     </div>
     <input type="file" id="file" accept="application/json,.json,text/plain,.txt" hidden>
+    <p class="muted small" style="margin-top:12px;text-align:center">Version ${APP_VERSION.split('-v')[1]}</p>
   </div>`;
 }
 
@@ -2243,6 +2244,7 @@ document.addEventListener('submit', e => {
   goalSheet(gid);
 });
 
+const APP_VERSION = 'ascension-v145'; // même nom que le cache de sw.js : les deux changent ensemble
 /* ---------- sauvegardes ---------- */
 const BACKUP_EVERY = 7; // jours entre deux rappels
 const BACKUP_SNOOZE = 3; // « Plus tard » : rappel repoussé de 3 jours
