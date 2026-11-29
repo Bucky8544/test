@@ -23,6 +23,7 @@ Tracker d'habitudes gamifié : tes habitudes sont des quêtes, chaque quête ter
 - **Quiz à thème** : 10 questions au hasard dans l'un des 17 thèmes, rejouable à volonté, records par thème ; la première partie du jour rapporte de l'XP.
 - **Objectifs à long terme** : reliés à des quêtes ou à un compteur, avec jalons, rythme et échéance.
 - **Bilan du mois** : titre du mois, XP, quêtes, boss et humeur.
+- **Événements de saison** : un événement par mois (Nouvel An, Saint-Valentin, Pâques, Halloween, Noël…) avec un défi, une quête du jour et une récompense exclusive : objet unique pour l'Arène, trophée daté et XP.
 - **Succès** : 34 badges illustrés à débloquer. Bonus de +25 XP pour chaque journée parfaite.
 - **Hors-ligne et privé** : PWA installable, données stockées uniquement sur l'appareil (export / import JSON dans Profil).
 

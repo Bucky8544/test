@@ -404,6 +404,7 @@ function ensureChests() {
   }
 }
 window.ensureChests = ensureChests;
+window.makeLoot = makeLoot; // utilisé par les événements de saison (app.js)
 
 /* ---------- Forgeron ---------- */
 function ensureStock(force) {

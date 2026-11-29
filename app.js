@@ -173,6 +173,7 @@ const ACHIEVEMENTS = [
   ['cap50', '🗺️', 'Globe-trotteur', '50 capitales trouvées au quiz', s => s.capitals >= 50],
   ['script10', '🔤', 'Polyglotte', '10 écritures du monde reconnues', s => s.scripts >= 10],
   ['goal1', '🏔️', 'Cap atteint', 'Atteindre un objectif à long terme', s => s.goalsDone >= 1],
+  ['event1', '🎊', 'De toutes les fêtes', 'Réussir un événement de saison', s => s.eventsWon >= 1],
 ];
 
 /* ---------- dates ---------- */
@@ -196,7 +197,7 @@ function load() {
 }
 // Complète un état ancien ou importé avec les collections ajoutées depuis.
 function normalize(s) {
-  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], lastBackup: '', tquiz: { best: {}, runs: [], xpDay: '' }, ...s };
+  s = { unlocked: {}, extras: {}, bosses: {}, rewards: [], purchases: [], bag: [], metrics: [], measures: {}, workouts: [], sessions: [], active: null, restSec: 90, campaigns: [], timer: null, seen: {}, mood: {}, quiz: {}, goals: [], lastBackup: '', tquiz: { best: {}, runs: [], xpDay: '' }, events: {}, ...s };
   s.game = { best: 0, gear: {}, spent: 0, earned: 0, stock: null, stockDay: '', lastSeen: 0, rerolls: 0, chests: [], chestDays: {}, loot: [], comp: {}, talents: {}, dungeon: null, pet: null, ...s.game };
   if (s.shopV !== 2) { // passage au catalogue par marchand : on garde les récompenses créées à la main
     const old = ['Un épisode de série', '1 h de jeu vidéo', 'Achat plaisir', 'Repas plaisir'];
@@ -350,6 +351,8 @@ function compute() {
     } else if (ty === 'weekly') s.weekBest = Math.max(s.weekBest, weekStreak(h));
   }
   for (const c of state.campaigns) if (c.doneAt) { award(c.doneAt, CAMP[c.tpl].reward, CAMP[c.tpl].attr); s.campDone++; }
+  s.eventsWon = 0;
+  for (const key of Object.keys(state.events || {})) { const d = eventWonAt(key); if (d) { award(d, EVENT_XP, eventOf(state.events[key].id)[5]); s.eventsWon++; } }
   s.goalsDone = 0;
   for (const g of state.goals || []) { for (const [, xp, hit, pay] of goalSteps(g)) if (hit && pay <= t) award(pay, xp, g.attr); if (g.doneAt) s.goalsDone++; }
   // Boss mensuels vaincus : récompense en XP.
@@ -473,6 +476,7 @@ function render() {
   checkMilestones();
   window.ensureChests?.();
   window.petCheck?.();
+  eventCheck();
   if (ui.tab === 'game') catchUp();
   const s = compute();
   $('view').innerHTML = { today: viewToday, train: viewTrain, game: x => viewGame(x), shop: viewShop, stats: viewStats, profile: viewProfile }[ui.tab](s); // viewGame vient de game.js, chargé après
@@ -522,7 +526,7 @@ function viewToday(s) {
   </div>
   ${isToday ? backupCard() : ''}
   ${moodCard(k)}
-  ${isToday ? goalStrip() + bossCard(s) + campCards() : ''}
+  ${isToday ? goalStrip() + eventCard(s) + bossCard(s) + campCards() : ''}
   ${isToday ? `<button class="btn block focus-btn" data-act="focus">🎯 Concentration · ${FOCUS_MIN} min · +${FOCUS_XP} XP<span class="muted small">${focusCount(k)} / ${FOCUS_MAX} blocs aujourd'hui</span></button>` : ''}
   ${quizCard(k)}
   <div class="tabs">
@@ -763,6 +767,7 @@ function viewProfile(s) {
     ${s.slayer ? `<p class="muted small" style="margin-top:10px">Titre et cadre gagnés contre ${esc(s.slayer.name)}, gardés jusqu'à la fin du mois suivant.</p>` : ''}
     <label class="field"><span class="label">Pseudo</span><input class="input" data-change="name" value="${esc(p.name)}" maxlength="24"></label>
   </div>
+  ${(() => { const tr = eventTrophies(); return tr.length ? `<div class="card"><span class="label">Trophées d'événements · ${tr.length}</span><div class="q-top" style="margin-top:10px">${tr.map(([, i, n, y]) => `<span class="chip title">${i} ${n} ${y}</span>`).join('')}</div></div>` : ''; })()}
   <div class="card">
     <div class="row between" style="margin-bottom:8px"><span class="label">Mes quêtes · ${active.length}</span><button class="chip" data-act="new">+ Ajouter</button></div>
     ${active.length ? active.map(h => `<button class="list-item" data-act="edit" data-id="${h.id}"><span style="font-size:22px">${esc(h.icon)}</span><span class="t">${esc(h.name)}<br><span class="muted small">${habitDesc(h)}</span></span><span class="muted">›</span></button>`).join('') : '<p class="muted small">Aucune quête active.</p>'}
@@ -2244,7 +2249,7 @@ document.addEventListener('submit', e => {
   goalSheet(gid);
 });
 
-const APP_VERSION = 'ascension-v146'; // même nom que le cache de sw.js : les deux changent ensemble
+const APP_VERSION = 'ascension-v147'; // même nom que le cache de sw.js : les deux changent ensemble
 /* ---------- sauvegardes ---------- */
 const BACKUP_EVERY = 7; // jours entre deux rappels
 const BACKUP_SNOOZE = 3; // « Plus tard » : rappel repoussé de 3 jours
@@ -2307,6 +2312,134 @@ Object.assign(actions, {
   backup: () => shareBackup(),
   backupLater: () => { state.backupSnooze = addDays(today(), BACKUP_SNOOZE); save(); render(); },
   protect: () => protectStorage(true).then(() => toast(state.persisted ? '🛡️ Stockage protégé' : 'Le navigateur n\'a pas accordé la protection pour l\'instant')),
+});
+
+/* ---------- événements de saison ----------
+   Un événement par mois : un défi à réussir avant la fin du mois, une mini-quête différente chaque jour,
+   et une récompense exclusive (objet unique pour l'Arène, trophée daté, XP). Progression recalculée depuis l'historique. */
+const EVENT_XP = 150, EVENT_DAILY_XP = 20;
+// [id, icône, nom, mois, type de défi, attribut, phrase, [emplacement, objet exclusif, icône], quêtes du jour]
+const EVENTS = [
+  ['newyear', '🎆', 'Élan du Nouvel An', 1, 'perfect', 'discipline', 'Pars sur de bonnes bases : enchaîne les journées parfaites.', ['cou', 'Médaillon du Premier Jour', '🎆'],
+    ['Écris tes 3 objectifs de l\'année', 'Range un tiroir ou une étagère', 'Fais le point sur ton budget du mois', 'Couche-toi avant 23 h', 'Prépare ta journée de demain', 'Fais 20 min de marche', 'Désabonne-toi d\'une appli inutile', 'Bois 2 L d\'eau']],
+  ['bonds', '💌', 'Saison des liens', 2, 'attr', 'social', 'Février célèbre ceux qui comptent : gagne de l\'XP en Social.', ['anneau', 'Anneau des Liens', '💌'],
+    ['Écris un message sincère à un proche', 'Appelle quelqu\'un que tu n\'as pas eu depuis longtemps', 'Fais un compliment sincère', 'Partage un repas sans téléphone', 'Remercie quelqu\'un pour une aide passée', 'Propose une sortie à un ami', 'Envoie une photo souvenir à un proche', 'Rends un petit service']],
+  ['spring', '🌱', 'Éveil du printemps', 3, 'quests', 'corps', 'La nature se réveille, toi aussi : termine un maximum de quêtes.', ['pieds', 'Bottes de la Sève', '🌱'],
+    ['Passe 20 min dehors', 'Fais un grand ménage d\'une pièce', 'Mange un légume de saison', 'Ouvre grand les fenêtres 10 min', 'Fais 30 min d\'activité physique', 'Plante ou arrose une plante', 'Trie tes vêtements', 'Marche jusqu\'à un parc']],
+  ['eggs', '🥚', 'Chasse aux œufs', 4, 'quiz', 'savoir', 'Chaque quiz du jour terminé est un œuf trouvé.', ['tete', 'Couronne de Coquille', '🥚'],
+    ['Apprends un mot dans une nouvelle langue', 'Lis un article sur un sujet inconnu', 'Regarde un documentaire', 'Note une chose apprise aujourd\'hui', 'Découvre un pays sur une carte', 'Lis 15 pages', 'Écoute un podcast instructif', 'Explique quelque chose à quelqu\'un']],
+  ['bloom', '🌸', 'Floraison', 5, 'mood', 'esprit', 'Prends soin de toi : note ton humeur et ton énergie chaque jour.', ['dos', 'Cape des Pétales', '🌸'],
+    ['Médite 10 min', 'Écris 3 choses positives de ta journée', 'Fais une pause sans écran de 30 min', 'Respire profondément 5 min', 'Prends un bain ou une longue douche', 'Écoute un album en entier', 'Couche-toi 30 min plus tôt', 'Fais une activité créative']],
+  ['solstice', '☀️', 'Solstice d\'été', 6, 'attr', 'corps', 'Les jours sont les plus longs : bouge et gagne de l\'XP en Corps.', ['torse', 'Cuirasse du Solstice', '☀️'],
+    ['Fais une séance de sport en plein air', 'Fais 8 000 pas', 'Étire-toi 15 min', 'Va au travail à pied ou à vélo', 'Fais 50 squats', 'Nage ou marche au bord de l\'eau', 'Danse sur 3 chansons', 'Monte les escaliers toute la journée']],
+  ['voyage', '🏖️', 'Grand voyage d\'été', 7, 'streak', 'esprit', 'Même en vacances, garde le cap : atteins une série de 14 jours.', ['jambes', 'Jambières du Voyageur', '🏖️'],
+    ['Découvre un lieu près de chez toi', 'Lis dehors 20 min', 'Prépare une recette d\'un autre pays', 'Fais une sieste de 20 min', 'Prends une photo d\'un beau paysage', 'Écris une carte postale', 'Fais une balade au coucher du soleil', 'Essaie une activité nouvelle']],
+  ['stars', '🌠', 'Nuit des étoiles', 8, 'focus', 'esprit', 'Les Perséides filent : termine des blocs de concentration.', ['main2', 'Égide Étoilée', '🌠'],
+    ['Observe le ciel 10 min le soir', 'Range ton espace de travail', 'Éteins tous les écrans à 22 h', 'Fais un bloc de concentration', 'Écris une idée de projet', 'Lis un chapitre d\'un livre', 'Fais une liste de tes envies', 'Apprends le nom d\'une constellation']],
+  ['school', '🎒', 'Rentrée des héros', 9, 'attr', 'savoir', 'C\'est la rentrée : gagne de l\'XP en Savoir.', ['arme', 'Plume-Lame de la Rentrée', '🎒'],
+    ['Organise ta semaine dans un agenda', 'Commence un cours en ligne', 'Lis 20 pages', 'Révise 15 min un sujet de ton choix', 'Range tes papiers', 'Apprends 10 mots nouveaux', 'Fais une fiche sur un sujet appris', 'Fixe un objectif pour le trimestre']],
+  ['pumpkin', '🎃', 'Nuit des citrouilles', 10, 'perfect', 'discipline', 'Les monstres rôdent : seules les journées parfaites les tiennent à distance.', ['tete', 'Heaume-Citrouille', '🎃'],
+    ['Affronte une petite peur ou une tâche repoussée', 'Prends une douche froide', 'Fais la tâche que tu évites depuis une semaine', 'Couche-toi sans écran', 'Range un endroit « effrayant » (cave, placard…)', 'Dis non à une tentation', 'Fais 30 min de sport intense', 'Écris ce qui te freine et une solution']],
+  ['harvest', '🍂', 'Récolte d\'automne', 11, 'quests', 'discipline', 'Récolte les fruits de tes efforts : termine un maximum de quêtes.', ['mains', 'Gantelets de la Récolte', '🍂'],
+    ['Cuisine un plat maison de saison', 'Écris 3 gratitudes', 'Fais une marche dans les feuilles', 'Prépare tes repas du lendemain', 'Fais le point sur tes objectifs', 'Donne quelque chose dont tu n\'as plus besoin', 'Couche-toi avant 23 h', 'Bois une boisson chaude sans sucre']],
+  ['winter', '🎄', 'Fêtes de l\'hiver', 12, 'quests', 'social', 'La saison des fêtes : termine un maximum de quêtes avant la fin de l\'année.', ['epaules', 'Mantelet des Neiges', '🎄'],
+    ['Fais un geste généreux', 'Écris une carte de vœux', 'Range et décore un coin de chez toi', 'Appelle un proche éloigné', 'Fais une balade dans le froid', 'Prépare une boisson chaude pour quelqu\'un', 'Fais le bilan de ton année', 'Offre ton aide à quelqu\'un']],
+];
+const EVENT_TYPES = {
+  perfect: (n, a) => `Réussir ${n} journée${n > 1 ? 's' : ''} parfaite${n > 1 ? 's' : ''}`,
+  quests: n => `Terminer ${n} quêtes`,
+  attr: (n, a) => `Gagner ${n} XP en ${ATTRS[a].label}`,
+  quiz: n => `Terminer ${n} quiz du jour`,
+  mood: n => `Noter ton humeur ${n} jours`,
+  focus: n => `Terminer ${n} blocs de concentration`,
+  streak: n => `Atteindre une série de ${n} jours`,
+};
+const eventOf = id => EVENTS.find(e => e[0] === id);
+function eventWindow(k = today()) {
+  const y = +k.slice(0, 4), m = +k.slice(5, 7), ev = EVENTS.find(e => e[3] === m);
+  const start = `${y}-${pad(m)}-01`, end = dkey(new Date(y, m, 0));
+  return { ev, key: `${y}-${ev[0]}`, start, end, year: y };
+}
+// Objectif fixé à la première apparition de l'événement, proportionnel aux jours restants (arrivée en cours de mois).
+function ensureEvent(k = today()) {
+  if (!state.profile) return null;
+  const w = eventWindow(k), [, , , , type, attr] = w.ev, ev = (state.events ||= {});
+  if (!ev[w.key]) {
+    const from = state.profile.startDate > w.start ? state.profile.startDate : w.start;
+    const days = diffDays(w.end, from) + 1, share = days / (diffDays(w.end, w.start) + 1);
+    const active = state.habits.filter(h => !h.archivedAt && typeOf(h) !== 'abstain' && typeOf(h) !== 'once');
+    let planned = 0, pot = 0;
+    for (let i = 0; i < days; i++) { const d = addDays(from, i); for (const h of active) if (typeOf(h) === 'weekly' ? i % 7 === 0 : dueOn(h, d)) { const n = typeOf(h) === 'weekly' ? h.perWeek : 1; planned += n; if (h.attr === attr) pot += n * h.xp; } }
+    const T = {
+      perfect: Math.max(1, Math.round(days * 0.4)), quests: Math.max(3, Math.round(planned * 0.6)), attr: Math.max(20, Math.round((pot * 0.5 + days * EVENT_DAILY_XP * 0.5) / 10) * 10),
+      quiz: Math.max(1, Math.round(days * 0.5)), mood: Math.max(1, Math.round(days * 0.65)), focus: Math.max(1, Math.round(10 * share)), streak: Math.max(3, Math.min(14, days - 1)),
+    };
+    ev[w.key] = { id: w.ev[0], from, target: T[type] };
+  }
+  return { ...w, inst: ev[w.key] };
+}
+// Progression jour par jour : [[date, cumul]] ; pour la série, le cumul est la série atteinte ce jour-là.
+function eventTimeline(key) {
+  const inst = state.events[key], ev = eventOf(inst.id), [, , , , type, attr] = ev, y = +key.slice(0, 4);
+  const end = dkey(new Date(y, ev[3], 0)), out = [], t = today();
+  let c = 0;
+  for (let k = inst.from; k <= end && k <= t; k = addDays(k, 1)) {
+    const day = Object.values(state.log[k] || {}).filter(e => e.s === 'done');
+    if (type === 'perfect') c += isPerfect(k) ? 1 : 0;
+    else if (type === 'quests') c += day.filter(e => !e.quiz && !e.focus).length;
+    else if (type === 'attr') c += day.filter(e => e.attr === attr).reduce((a, e) => a + e.xp, 0);
+    else if (type === 'quiz') c += state.quiz[k] && state.quiz[k].ans.length >= state.quiz[k].ids.length ? 1 : 0;
+    else if (type === 'mood') c += state.mood[k]?.m && state.mood[k]?.e ? 1 : 0;
+    else if (type === 'focus') c += day.filter(e => e.focus).length;
+    else if (type === 'streak') c = Math.max(c, globalStreak(k));
+    out.push([k, c]);
+  }
+  return out;
+}
+const eventProgress = key => { const tl = eventTimeline(key); return tl.length ? tl[tl.length - 1][1] : 0; };
+const eventWonAt = key => eventTimeline(key).find(([, v]) => v >= state.events[key].target)?.[0] || null;
+const eventQuest = (evId, k) => { const qs = eventOf(evId)[8]; return qs[Math.floor(seeded('evq' + k)() * qs.length)]; };
+
+function eventCard(s) {
+  const w = ensureEvent(); if (!w) return '';
+  const [id, icon, name, , type, attr, phrase, [, item, itemIcon]] = w.ev, inst = w.inst, t = today();
+  const prog = eventProgress(w.key), won = eventWonAt(w.key), left = diffDays(w.end, t), qid = 'ev:' + id, qDone = entry(t, qid)?.s === 'done';
+  return `<div class="card event-card ev-${id}">
+    <div class="row between"><span class="label">${icon} Événement de saison</span><span class="chip">${left ? `encore ${left} j` : 'dernier jour'}</span></div>
+    <b class="event-name">${name}</b>
+    <p class="muted small" style="margin:2px 0 8px">${phrase}</p>
+    <div class="row between small"><span>${EVENT_TYPES[type](inst.target, attr)}</span><b>${Math.min(prog, inst.target)} / ${inst.target}</b></div>
+    <div class="bar" style="margin-top:6px"><i style="width:${Math.min(1, prog / inst.target) * 100}%"></i></div>
+    <p class="small" style="margin-top:8px">${won ? `🏆 Défi réussi ! <b>${itemIcon} ${item}</b> t'attend dans l'Arène, avec +${EVENT_XP} XP.` : `Récompense : <b>${itemIcon} ${item}</b> (objet unique de l'Arène), trophée ${name} ${w.year} et +${EVENT_XP} XP.`}</p>
+    <button class="event-quest ${qDone ? 'done' : ''}" data-act="evQuest" data-id="${id}"><span class="check">${qDone ? '✓' : ''}</span><span class="t">${esc(eventQuest(id, t))}<br><span class="muted small">Quête du jour de l'événement · +${EVENT_DAILY_XP} XP ${ATTRS[attr].label}</span></span></button>
+  </div>`;
+}
+// Trophées des événements réussis (affichés dans le profil).
+const eventTrophies = () => Object.keys(state.events || {}).filter(eventWonAt).sort().map(key => { const ev = eventOf(state.events[key].id); return [key, ev[1], ev[2], key.slice(0, 4)]; });
+// Remise de l'objet exclusif dans l'Arène, une seule fois par événement réussi.
+function eventCheck() {
+  if (!state.profile || !window.makeLoot) return;
+  ensureEvent();
+  for (const key of Object.keys(state.events || {})) {
+    const inst = state.events[key];
+    if (inst.given || !eventWonAt(key)) continue;
+    const ev = eventOf(inst.id), [slot, name] = ev[7], L = compute().level;
+    const it = makeLoot(L, seeded('event' + key), true, true);
+    const base = makeItem(slot, it.tier, L);
+    Object.assign(it, { slot, name: `${name} ${key.slice(0, 4)}`, atk: Math.round(base.atk * 1.15), hp: Math.round(base.hp * 1.15), event: key });
+    delete it.comp;
+    state.game.loot.unshift(it); inst.given = today(); save();
+    setTimeout(() => toast(`${ev[1]} Événement réussi : ${it.name} rejoint ton butin dans l'Arène (+${EVENT_XP} XP)`, true));
+  }
+}
+Object.assign(actions, {
+  evQuest: id => {
+    const t = today(), qid = 'ev:' + id, ev = eventOf(id);
+    mutate(() => {
+      if (entry(t, qid)?.s === 'done') setEntry(t, qid, null);
+      else { const e = { s: 'done', xp: withTitle(EVENT_DAILY_XP, t), attr: ev[5], t: Date.now() }; setEntry(t, qid, e); gainToast(e, `${ev[1]} ${ev[2]}`); }
+    });
+  },
 });
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
