@@ -418,7 +418,16 @@ const quizQ = id => (typeof id === 'number' ? QUIZ_BANK[id] : worldQ(id));
 // Les 3 questions du jour : tirées au hasard (graine = date), en évitant celles déjà vues tant qu'il en reste.
 function quizOf(k) {
   const saved = state.quiz[k];
-  if (saved) return saved;
+  if (saved) {
+    // quiz du jour tiré avant l'arrivée du Tour du monde : on lui ajoute sa question
+    if (k === today() && !saved.ids.some(i => typeof i === 'string')) {
+      const seen = new Set(Object.values(state.quiz).flatMap(d => d.ids)), r = seeded('quizw' + k);
+      const wpool = WORLD_IDS.filter(i => !seen.has(i));
+      saved.ids.push(wpool[Math.floor(r() * wpool.length)]);
+      saved.order.push([0, 1, 2, 3].map(x => [x, r()]).sort((a, b) => a[1] - b[1]).map(x => x[0]));
+    }
+    return saved;
+  }
   const seen = new Set(Object.values(state.quiz).flatMap(d => d.ids));
   const r = seeded('quiz' + k);
   let pool = QUIZ_BANK.map((_, i) => i).filter(i => !seen.has(i));
@@ -453,7 +462,7 @@ function quizStats() {
 // Bouton de l'écran du jour.
 function quizCard(k) {
   if (k !== today()) return '';
-  const d = state.quiz[k], max = QUIZ_TOTAL * QUIZ_XP + QUIZ_PERFECT;
+  const d = state.quiz[k] && quizOf(k), max = QUIZ_TOTAL * QUIZ_XP + QUIZ_PERFECT;
   if (d && quizDone(d)) {
     const sc = quizScore(d);
     return `<button class="btn block focus-btn quiz-btn done" data-act="quiz">🧠 Quiz du jour · ${sc}/${d.ids.length} ${sc === d.ids.length ? '⭐' : '✓'}<span class="muted small">+${quizXp(d)} XP Savoir · revois les réponses</span></button>`;
@@ -463,7 +472,7 @@ function quizCard(k) {
 
 // Fenêtre du quiz : une question à la fois, réponse révélée immédiatement et enregistrée (pas de seconde chance).
 function quizSheet(step) {
-  const k = today(), d = (state.quiz[k] ||= quizOf(k));
+  const k = today(), d = (state.quiz[k] = quizOf(k));
   const i = step ?? Math.min(d.ans.length, d.ids.length);
   if (i >= d.ids.length) return quizEnd(d);
   const [cat, q, choices, info] = quizQ(d.ids[i]), a = d.ans[i], answered = a !== undefined;
