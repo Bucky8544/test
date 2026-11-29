@@ -186,6 +186,15 @@ h1, h2, h3, p { margin: 0; }
 .comp { padding: 12px 0; border-top: 1px solid var(--line); }
 .comp:first-of-type { border-top: 0; }
 .chip:disabled { opacity: .45; }
+.welcome-card { padding: 16px; }
+.welcome-card .avatar { width: 64px; height: 64px; padding: 0; }
+.hello { font-size: 22px; font-weight: 900; font-stretch: var(--wide); line-height: 1.1; margin-top: 2px; overflow-wrap: anywhere; }
+.motto { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--text); opacity: .85; }
+.ring { flex: none; width: 76px; height: 76px; }
+.ring-bg { fill: none; stroke: var(--surface2); stroke-width: 7; }
+.ring-fg { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+.ring-n { fill: var(--text); font: 900 16px Archivo, sans-serif; font-stretch: 125%; }
+.ring-l { fill: var(--muted); font: 700 9px Archivo, sans-serif; }
 .buff { opacity: .55; }
 .buff.on { opacity: 1; }
 .buff.on .name { color: var(--ok); }

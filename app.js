@@ -464,14 +464,12 @@ function viewToday(s) {
   const empty = { todo: ['🎉', due.length ? 'Plus rien à faire ici.' : 'Ajoute ta première quête avec le bouton +.'], done: ['🗡️', 'Aucune quête terminée pour l\'instant.'], skip: ['⏭️', 'Aucune quête ignorée.'] }[ui.filter];
 
   return `
-  <div class="hud">
+  ${isToday ? welcomeCard(s, groups, due) : `<div class="hud">
     <span class="chip lvl">NIV. ${s.level}</span>
     <span class="chip">🔥 ${s.gstreak}</span>
     <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
     <span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
-    ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}
-    ${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}
-  </div>
+  </div>`}
   <div class="day-head">
     <div>
       <h1 class="day-title">${dayNum > PROGRAM_DAYS ? `Jour ${dayNum}` : `Jour ${dayNum} <small>/ ${PROGRAM_DAYS}</small>`}</h1>
@@ -495,6 +493,61 @@ function viewToday(s) {
   ${extras.map(x => extraCard(x, k)).join('')}
   ${list.length ? list.map(h => questCard(h, k)).join('') : extras.length ? '' : `<div class="empty"><span class="e">${empty[0]}</span>${empty[1]}</div>`}
   ${ui.filter === 'todo' && abst.length ? `<span class="label section">Abstinences</span>${abst.map(h => abstainCard(h, k)).join('')}` : ''}`;
+}
+
+// Bandeau d'accueil : avatar, salut selon l'heure, progression du jour, indicateurs et phrase de motivation.
+function welcomeCard(s, groups, due) {
+  const t = today(), h = new Date().getHours(), name = esc(state.profile.name);
+  const hello = h < 5 ? 'Encore debout' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const total = due.length - groups.skip.length, done = groups.done.length, pct = total ? done / total : 0;
+  const xpLeft = groups.todo.reduce((a, q) => a + (q.xp || 0), 0);
+  const chests = state.game?.chests?.length || 0, buffs = typeof activeBuffs === 'function' ? activeBuffs().length : 0;
+  const R = 34, C = 2 * Math.PI * R;
+  return `
+  <div class="card welcome-card frame ${frameOf(s)}">
+    <div class="row" style="gap:14px;align-items:center">
+      <button class="avatar" data-act="tab" data-id="profile" aria-label="Profil"><img src="assets/screens/avatar.webp" alt=""><span class="avatar-lvl">${s.level}</span></button>
+      <div style="flex:1;min-width:0">
+        <div class="label">${esc(s.cls.icon)} ${esc(s.cls.name)}</div>
+        <div class="hello">${hello}, ${name}</div>
+        <p class="motto">${motivation(s, groups, due)}</p>
+      </div>
+      <svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${done} quêtes sur ${total} terminées">
+        <circle cx="40" cy="40" r="${R}" class="ring-bg"/>
+        <circle cx="40" cy="40" r="${R}" class="ring-fg" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/>
+        <text x="40" y="38" text-anchor="middle" class="ring-n">${done}/${total}</text>
+        <text x="40" y="53" text-anchor="middle" class="ring-l">${total ? (pct === 1 ? 'fini !' : `+${xpLeft} XP`) : '—'}</text>
+      </svg>
+    </div>
+    <div class="q-top" style="margin:12px 0 0">
+      <span class="chip">🔥 ${s.gstreak} j</span>
+      <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
+      <span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
+      ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}
+      ${s.slayer ? '<span class="chip title">💀 Tueur de boss</span>' : ''}
+      <button class="chip ${buffs ? 'good' : ''}" data-act="tab" data-id="game">✨ ${buffs}/5 bonus</button>
+      ${chests ? `<button class="chip title" data-act="tab" data-id="game">🎁 ${chests} coffre${chests > 1 ? 's' : ''}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+// Phrase du jour : la situation la plus importante l'emporte.
+function motivation(s, groups, due) {
+  const t = today(), h = new Date().getHours(), total = due.length - groups.skip.length, done = groups.done.length;
+  const catchups = (state.extras[t] || []).filter(x => x.kind === 'catchup' && entry(t, x.id)?.s !== 'done').length;
+  const anyDone = Object.values(state.log[t] || {}).some(e => e.s === 'done');
+  const next = TITLES.find(x => s.gstreak < x[0]), b = s.boss;
+  const daysLeft = diffDays(monthEnd(t), t);
+  if (total && done === total && isPerfect(t)) return '✨ Journée parfaite. Ton coffre t\'attend dans l\'Arène.';
+  if (catchups) return `⚠ ${catchups} rattrapage${catchups > 1 ? 's' : ''} à faire avant ce soir, sinon −${CATCHUP_PENALTY} XP chacun.`;
+  if (!anyDone && s.gstreak >= 2 && h >= 18) return `🔥 Ta série de ${s.gstreak} jours est en jeu : une seule quête suffit à la sauver.`;
+  if (next && next[0] - s.gstreak <= 3 && s.gstreak > 0) { const d = next[0] - s.gstreak; return `🎖️ ${d === 1 ? 'Plus qu\'un jour' : `Encore ${d} jours`} de série pour devenir « ${next[1]} » (+${next[2]} % d'XP).`; }
+  if (b && !b.won && b.progress / b.target >= 0.75) return `👹 ${esc(b.name)} vacille : encore ${b.target - b.progress} pour l'achever.`;
+  if (b && !b.won && daysLeft <= 7) return `👹 ${daysLeft <= 1 ? 'Dernier jour' : `Plus que ${daysLeft} jours`} pour vaincre ${esc(b.name)} : il reste ${b.target - b.progress} à faire.`;
+  if (!total) return 'Aucune quête prévue aujourd\'hui. Une quête bonus, peut-être ?';
+  if (!done) return h < 12 ? 'Une quête à la fois. Commence par la plus simple.' : 'La journée n\'est pas finie : une première quête change tout.';
+  if (s.gstreak >= 7 && done < total) return `${s.gstreak} jours d'affilée. Encore ${total - done} quête${total - done > 1 ? 's' : ''} pour boucler celle-ci.`;
+  return `${done} sur ${total} : tu es lancé, continue !`;
 }
 
 function extraCard(x, k) {
