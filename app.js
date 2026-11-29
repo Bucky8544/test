@@ -559,7 +559,7 @@ function welcomeCard(s, groups, due) {
     </div>
     <div class="q-top" style="margin:12px 0 0">
       <span class="chip">🔥 ${s.gstreak} j</span>
-      ${(() => { const p = window.petInfo?.(s); return p ? `<button class="chip" data-act="tab" data-id="game">${p.icon} ${esc(p.name)}${p.sad ? ' 😢' : ''}</button>` : ''; })()}
+      ${(() => { const p = window.petInfo?.(s); return p ? `<button class="chip pet-chip" data-act="tab" data-id="game">${typeof petVisual === 'function' ? petVisual(p.sp, p.st) : p.icon} ${esc(p.name)}${p.sad ? ' 😢' : ''}</button>` : ''; })()}
       <span class="chip xp">⚡ ${s.xp.toLocaleString('fr-FR')} XP</span>
       <span class="chip">🪙 ${s.coins.toLocaleString('fr-FR')}</span>
       ${s.title ? `<span class="chip title">🎖️ ${s.title[1]} +${s.title[2]} %</span>` : ''}

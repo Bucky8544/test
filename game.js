@@ -118,6 +118,12 @@ const PET_SPECIES = {
   griffon: ['Griffon', ['🥚', '🐣', '🐥', '🦅'], 'Veille sur toi depuis les cimes.'],
   kraken: ['Kraken', ['🥚', '🦐', '🦑', '🐙'], 'Emporte tes mauvaises habitudes au fond des mers.'],
 };
+// Illustrations disponibles (assets/pets/<espèce>-<stade>.webp). Sans image, le familier reste un emoji.
+const PET_ART = new Set(['dragon-0']);
+const petFile = (sp, st) => (PET_ART.has(`${sp}-${st}`) ? `assets/pets/${sp}-${st}.webp` : null);
+const petVisual = (sp, st, cls = '') => { const f = petFile(sp, st); return f ? `<img class="pet-img ${cls}" src="${f}" alt="" loading="lazy">` : PET_SPECIES[sp][1][st]; };
+const PET_IMG = {};
+function petImage(sp, st) { const f = petFile(sp, st); if (!f) return null; const im = PET_IMG[f] ||= Object.assign(new Image(), { src: f }); return im.complete && im.naturalWidth ? im : null; }
 const PET_STAGES = [[0, 'Œuf', 0], [7, 'Bébé', 0.03], [30, 'Jeune', 0.06], [100, 'Adulte', 0.1]]; // [série, nom, bonus ATQ et PV]
 const petStage = best => PET_STAGES.findLastIndex(x => best >= x[0]);
 function petInfo(s = compute()) {
@@ -144,12 +150,12 @@ function petCard(s) {
   if (!p) return `<div class="card pet-card">
     <span class="label">Familier</span>
     <p style="margin-top:6px"><b>Un œuf t'attend.</b> <span class="muted small">Il éclot après 7 jours de série, puis grandit à 30 et 100 jours, et renforce ton équipe à chaque stade.</span></p>
-    <div class="pet-pick">${Object.entries(PET_SPECIES).map(([id, [n, e, d]]) => `<button class="pet-opt" data-act="petPick" data-id="${id}"><span>${e[3]}</span><b>${n}</b><span class="small muted">${d}</span></button>`).join('')}</div>
+    <div class="pet-pick">${Object.entries(PET_SPECIES).map(([id, [n, e, d]]) => `<button class="pet-opt" data-act="petPick" data-id="${id}"><span>${petVisual(id, 3)}</span><b>${n}</b><span class="small muted">${d}</span></button>`).join('')}</div>
   </div>`;
   const pct = p.next ? Math.min(1, p.best / p.next[0]) : 1;
   return `<div class="card pet-card">
     <div class="row" style="gap:14px">
-      <span class="pet-ico ${p.sad ? 'sad' : ''} st${p.st}">${p.icon}</span>
+      <span class="pet-ico ${p.sad ? 'sad' : ''} st${p.st}">${petVisual(p.sp, p.st)}</span>
       <div style="flex:1;min-width:0">
         <span class="label" style="display:block">Familier · ${p.stage}</span>
         <b class="pet-name">${esc(p.name)}</b> <button class="link" data-act="petName">✏️</button>
@@ -157,13 +163,14 @@ function petCard(s) {
       </div>
     </div>
     <div class="bar" style="margin-top:10px"><i style="width:${pct * 100}%"></i></div>
-    <div class="row between small muted" style="margin-top:4px"><span>Meilleure série : ${p.best} j · en cours : ${p.streak} j</span><span>${p.next ? `${p.next[1]} à ${p.next[0]} j ${PET_SPECIES[p.sp][1][p.st + 1]}` : 'Stade final atteint'}</span></div>
+    <div class="row between small muted" style="margin-top:4px"><span>Meilleure série : ${p.best} j · en cours : ${p.streak} j</span><span>${p.next ? `${p.next[1]} à ${p.next[0]} j <span class="pet-mini">${petVisual(p.sp, p.st + 1)}</span>` : 'Stade final atteint'}</span></div>
   </div>`;
 }
 function petNameSheet(sp) {
   const p = state.game.pet, def = sp ? { dragon: 'Braise', griffon: 'Aube', kraken: 'Abysse' }[sp] : p.name;
   openSheet(`<form data-form="pet" data-id="${sp || ''}">
-    <h2>${sp ? `${PET_SPECIES[sp][1][0]} Ton œuf de ${PET_SPECIES[sp][0].toLowerCase()}` : '✏️ Renommer ton familier'}</h2>
+    <h2>${sp ? `Ton œuf de ${PET_SPECIES[sp][0].toLowerCase()}` : '✏️ Renommer ton familier'}</h2>
+    ${sp ? `<div class="pet-egg">${petVisual(sp, 0)}</div>` : ''}
     <label class="field"><span class="label">Son nom</span><input class="input" name="name" required maxlength="16" value="${esc(def)}" autocomplete="off"></label>
     <div class="actions"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary">${sp ? 'Adopter' : 'Enregistrer'}</button></div>
   </form>`);
@@ -452,7 +459,7 @@ function drawBar(c, x, y, w, ratio, col) {
 /* ---------- boucle de jeu en direct ---------- */
 const arena = { battle: null, raf: 0, intro: 0, outro: 0, fx: [], last: 0, retry: false, seen: 0 };
 function newBattle() {
-  const pi = petInfo(); arena.pet = pi ? { icon: pi.icon, st: pi.st } : null;
+  const pi = petInfo(); arena.pet = pi ? { icon: pi.icon, st: pi.st, sp: pi.sp } : null;
   const g = gstate(), L = compute().level;
   const stage = arena.retry ? Math.max(1, g.best) : g.best + 1; // après une défaite : une vague déjà gagnée, puis on retente
   arena.battle = new Battle(stage, teamOf(L, g.gear), 'live' + Date.now());
@@ -522,9 +529,10 @@ function frame(ts) {
   const units = [...b.allies, ...b.foes].sort((a, b2) => a.y - b2.y);
   const petU = arena.pet, heroU = b.allies.find(u => u.id === 'hero');
   if (petU && heroU) { // le familier suit le héros en flottant
-    const ps = s * (0.45 + 0.12 * petU.st);
-    c.font = `${ps}px serif`; c.textAlign = 'center'; c.globalAlpha = heroU.alive ? 1 : 0.4;
-    c.fillText(petU.icon, heroU.x - s * 0.75, heroU.y - s * 1.25 + Math.sin(t * 2.2) * 4);
+    const ps = s * (0.45 + 0.12 * petU.st), px = heroU.x - s * 0.75, py = heroU.y - s * 1.25 + Math.sin(t * 2.2) * 4, im = petImage(petU.sp, petU.st);
+    c.globalAlpha = heroU.alive ? 1 : 0.4;
+    if (im) { const w = ps * 1.7; c.drawImage(im, px - w / 2, py - w * 0.8, w, w); }
+    else { c.font = `${ps}px serif`; c.textAlign = 'center'; c.fillText(petU.icon, px, py); }
     c.globalAlpha = 1;
   }
   for (const u of units) {
@@ -578,7 +586,7 @@ function startArena() {
 /* ---------- écran ---------- */
 function viewGame(s) {
   const g = gstate(), L = s.level, team = teamOf(L, g.gear), hero = team[0], gt = gearTotals(g.gear);
-  const pi = petInfo(s); arena.pet = pi ? { icon: pi.icon, st: pi.st } : null; // affiché tout de suite, sans attendre le prochain combat
+  const pi = petInfo(s); arena.pet = pi ? { icon: pi.icon, st: pi.st, sp: pi.sp } : null; // affiché tout de suite, sans attendre le prochain combat
   setTimeout(startArena);
   const free = talentPoints(L) - talentSpent();
   const tabs = `<div class="tabs scroll" style="margin-top:12px">${[['team', 'Équipe'], ['dungeon', 'Donjon'], ['talents', `Talents${free > 0 ? ` <b>${free}</b>` : ''}`], ['forge', 'Forge']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}</div>`;

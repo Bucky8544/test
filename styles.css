@@ -498,3 +498,11 @@ h1, h2, h3, p { margin: 0; }
 .pet-name { font-size: 20px; font-weight: 900; font-stretch: var(--wide); }
 .bad-txt { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .pet-ico { animation: none; } }
+
+.pet-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pet-ico .pet-img { width: 62px; height: 62px; }
+.pet-ico.st0 .pet-img { width: 54px; height: 54px; }
+.pet-opt > span:first-child { width: 56px; height: 56px; display: grid; place-items: center; }
+.pet-mini { display: inline-grid; width: 18px; height: 18px; place-items: center; vertical-align: -4px; }
+.pet-chip .pet-img { width: 18px; height: 18px; display: inline-block; vertical-align: -4px; }
+.pet-egg { width: 140px; height: 140px; margin: 10px auto 0; display: grid; place-items: center; font-size: 80px; animation: petbob 2.4s ease-in-out infinite; }
