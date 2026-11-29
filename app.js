@@ -609,9 +609,10 @@ function questCard(h, k) {
 
 function viewStats(s) {
   const tabs = `<h1 class="page-title">Progression</h1>
-  <div class="tabs" style="margin-top:12px">${[['stats', 'Stats'], ['measures', 'Avant / après'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
+  <div class="tabs" style="margin-top:12px">${[['stats', 'Stats'], ['quests', 'Quêtes'], ['measures', 'Mesures'], ['ach', 'Succès']].map(([f, l]) => `<button class="tab ${ui.sub === f ? 'on' : ''}" data-act="sub" data-id="${f}">${l}</button>`).join('')}</div>`;
   if (ui.sub === 'measures') return tabs + viewMeasures();
   if (ui.sub === 'ach') return tabs + viewAch();
+  if (ui.sub === 'quests') return tabs + viewQuestStats();
   const p = state.profile, t = today();
   // XP sur 14 jours
   const days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -816,6 +817,7 @@ function questMenu(id) {
     <h2>${esc(h.icon)} ${esc(h.name)}</h2>
     <p class="muted small" style="margin-top:4px">${habitDesc(h)}${typeOf(h) === 'weekly' ? ` · série de ${weekStreak(h, ui.date)} sem.` : typeOf(h) === 'daily' ? ` · série de ${habitStreak(h, ui.date)} j` : ''}</p>
     <div class="btn-col" style="margin-top:18px">
+      <button class="btn" data-act="qstats" data-id="${id}">📊 Statistiques</button>
       <button class="btn" data-act="edit" data-id="${id}">✏️ Modifier</button>
       ${typeOf(h) !== 'daily' ? '' : st === 'skip' ? `<button class="btn" data-act="unskip" data-id="${id}">↩️ Reprendre la quête</button>` : st === 'done' ? '' : `<button class="btn" data-act="skip" data-id="${id}">⏭️ Ignorer pour ce jour</button>`}
       <button class="btn" data-act="close">Fermer</button>
@@ -1633,6 +1635,7 @@ function habitDesc(h) {
 
 Object.assign(actions, {
   newType: type => habitForm(null, type),
+  qstats: id => statsSheet(id),
   bank: bankSheet,
   addBank: i => {
     const q = QUEST_BANK[+i], t = today();
@@ -1675,6 +1678,118 @@ document.addEventListener('submit', e => {
 });
 
 document.body.insertAdjacentHTML('beforeend', '<div id="qtimer" class="rest qtimer" hidden><span class="label" id="qtimer-l"></span><b id="qtimer-t">0:00</b><button class="chip" data-act="stopTimer">Arrêter</button></div>');
+
+/* ---------- statistiques par quête ---------- */
+const WDAY = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+// Calcule les statistiques d'une quête depuis sa création. Le jour en cours ne compte que s'il est déjà réussi.
+function questStats(h) {
+  const t = today(), type = typeOf(h), end = h.archivedAt && h.archivedAt <= t ? addDays(h.archivedAt, -1) : t;
+  const st = { type, due: 0, done: 0, skip: 0, xp: 0, best: 0, cur: 0, wd: Array.from({ length: 7 }, () => ({ due: 0, done: 0 })), weeks: [] };
+  for (const day of Object.values(state.log)) { const e = day[h.id]; if (e?.s === 'done') st.xp += e.xp; }
+  if (type === 'abstain') {
+    const runs = abstRuns(h);
+    st.slips = (h.slips || []).length; st.cur = abstDays(h); st.best = Math.max(0, ...runs.map(([a, b]) => diffDays(b, a)));
+    st.days = diffDays(t, h.since);
+    for (const d of h.slips || []) st.wd[parse(d).getDay()].done++; // ici : écarts par jour de semaine
+    return st;
+  }
+  if (type === 'once') { st.due = 1; st.done = h.doneAt ? 1 : 0; return st; }
+  if (type === 'weekly') {
+    let run = 0;
+    for (let m = mondayOf(h.createdAt); m <= end; m = addDays(m, 7)) {
+      const n = weekDone(h, m), cur = m === mondayOf(t), ok = n >= h.perWeek;
+      if (cur && !ok) { st.weeks.push({ m, n, ok, cur }); continue; } // semaine en cours pas encore jouée
+      st.due++; if (ok) { st.done++; run++; st.best = Math.max(st.best, run); } else run = 0;
+      st.weeks.push({ m, n, ok, cur });
+    }
+    st.cur = weekStreak(h);
+    for (let k = h.createdAt; k <= end; k = addDays(k, 1)) if (entry(k, h.id)?.s === 'done') st.wd[parse(k).getDay()].done++;
+    return st;
+  }
+  let run = 0;
+  for (let k = h.createdAt; k <= end; k = addDays(k, 1)) {
+    if (!dueOn(h, k)) continue;
+    const s = entry(k, h.id)?.s, wd = st.wd[parse(k).getDay()];
+    if (s === 'skip') { st.skip++; continue; }
+    if (k === t && s !== 'done') continue;
+    st.due++; wd.due++;
+    if (s === 'done') { st.done++; wd.done++; run++; st.best = Math.max(st.best, run); } else run = 0;
+  }
+  st.cur = habitStreak(h);
+  // taux de réussite par semaine, 8 dernières semaines
+  for (let i = 7; i >= 0; i--) {
+    const m = addDays(mondayOf(t), -7 * i); let due = 0, done = 0;
+    for (let j = 0; j < 7; j++) { const k = addDays(m, j); if (k < h.createdAt || k > end || !dueOn(h, k) || entry(k, h.id)?.s === 'skip' || (k === t && entry(k, h.id)?.s !== 'done')) continue; due++; if (entry(k, h.id)?.s === 'done') done++; }
+    st.weeks.push({ m, due, done });
+  }
+  return st;
+}
+const rateOf = st => (st.due ? st.done / st.due : null);
+const pctTxt = r => (r == null ? '—' : `${Math.round(r * 100)} %`);
+const rateCol = r => (r == null ? 'var(--muted)' : r >= 0.8 ? 'var(--ok)' : r >= 0.5 ? 'var(--gold)' : 'var(--danger)');
+
+// Phrase d'analyse : ce qui coince, ce qui marche.
+function questInsight(h, st) {
+  if (st.type === 'abstain') {
+    const worst = st.wd.map((w, i) => [w.done, i]).sort((a, b) => b[0] - a[0])[0];
+    return st.slips ? `Écarts surtout le ${WDAY[worst[1]]} (${worst[0]}). Record : ${st.best} jours sans écart.` : `Aucun écart depuis ${st.days} jours. Continue !`;
+  }
+  if (st.type === 'weekly') {
+    const fav = st.wd.map((w, i) => [w.done, i]).sort((a, b) => b[0] - a[0])[0];
+    return st.done || st.due ? `Quota atteint ${st.done} semaine${st.done > 1 ? 's' : ''} sur ${st.due}.${fav[0] ? ` Tu la fais surtout le ${WDAY[fav[1]]}.` : ''}` : 'Pas encore de semaine complète à analyser.';
+  }
+  if (st.type === 'once') return st.done ? 'Quête terminée.' : `À faire avant le ${fmtD(h.due)}`;
+  if (st.due < 4) return 'Encore quelques jours avant une analyse fiable.';
+  const days = st.wd.map((w, i) => ({ i, r: w.due >= 2 ? w.done / w.due : null, w })).filter(d => d.r != null);
+  if (days.length < 2) return `${st.done} réussites sur ${st.due} jours prévus.`;
+  const worst = days.reduce((a, b) => (b.r < a.r ? b : a)), best = days.reduce((a, b) => (b.r > a.r ? b : a));
+  if (worst.r === best.r) return worst.r === 1 ? 'Sans faute sur tous tes jours prévus.' : `Résultats réguliers : ${pctTxt(worst.r)} quel que soit le jour.`;
+  return `Le ${WDAY[worst.i]} coince (${worst.w.done} sur ${worst.w.due}). Ton meilleur jour : le ${WDAY[best.i]} (${pctTxt(best.r)}).`;
+}
+
+function statsSheet(id) {
+  const h = habit(id), st = questStats(h), r = rateOf(st);
+  const wdOrder = DAY_ORDER.map(i => ({ i, w: st.wd[i] }));
+  const tiles = st.type === 'abstain'
+    ? [['Jours sans écart', st.cur], ['Record', `${st.best} j`], ['Écarts', st.slips]]
+    : st.type === 'once' ? [['Statut', st.done ? 'Faite' : 'À faire'], ['XP gagnés', st.xp]]
+      : [['Réussite', pctTxt(r)], [st.type === 'weekly' ? 'Série' : 'Série actuelle', `${st.cur} ${st.type === 'weekly' ? 'sem.' : 'j'}`], ['Meilleure série', `${st.best} ${st.type === 'weekly' ? 'sem.' : 'j'}`], ['XP gagnés', st.xp.toLocaleString('fr-FR')]];
+  const wdBlock = st.type === 'daily' ? `<span class="label section">Par jour de la semaine</span>
+    <div class="wd-bars">${wdOrder.map(({ i, w }) => { const rr = w.due ? w.done / w.due : null; return `<div><i style="height:${rr == null ? 4 : Math.max(6, rr * 100)}%;background:${rateCol(rr)}"></i><b>${DAYS[i]}</b><span>${w.due ? `${w.done}/${w.due}` : '—'}</span></div>`; }).join('')}</div>`
+    : st.type === 'weekly' || st.type === 'abstain' ? `<span class="label section">${st.type === 'abstain' ? 'Écarts par jour de la semaine' : 'Réalisations par jour de la semaine'}</span>
+    <div class="wd-bars">${(() => { const mx = Math.max(1, ...st.wd.map(w => w.done)); return wdOrder.map(({ i, w }) => `<div><i style="height:${Math.max(4, (w.done / mx) * 100)}%;background:${st.type === 'abstain' ? 'var(--danger)' : 'var(--accent)'}"></i><b>${DAYS[i]}</b><span>${w.done}</span></div>`).join(''); })()}</div>` : '';
+  const trend = st.type === 'daily' ? `<span class="label section">8 dernières semaines</span>
+    <div class="wk-bars">${st.weeks.map(w => { const rr = w.due ? w.done / w.due : null; return `<div title="Semaine du ${fmtD(w.m)}"><i style="height:${rr == null ? 4 : Math.max(6, rr * 100)}%;background:${rateCol(rr)}"></i><span>${parse(w.m).getDate()}/${parse(w.m).getMonth() + 1}</span></div>`; }).join('')}</div>`
+    : st.type === 'weekly' ? `<span class="label section">Semaines récentes</span>
+    <div class="wk-bars">${st.weeks.slice(-8).map(w => `<div title="Semaine du ${fmtD(w.m)}"><i style="height:${Math.max(6, Math.min(1, w.n / h.perWeek) * 100)}%;background:${w.ok ? 'var(--ok)' : w.cur ? 'var(--muted)' : 'var(--danger)'}"></i><span>${w.n}/${h.perWeek}</span></div>`).join('')}</div>` : '';
+  openSheet(`
+    <h2>📊 ${esc(h.icon)} ${esc(h.name)}</h2>
+    <p class="muted small" style="margin-top:4px">${habitDesc(h)} · depuis le ${fmtD(h.createdAt)}</p>
+    <p class="insight">${questInsight(h, st)}</p>
+    <div class="stat-tiles">${tiles.map(([l, v]) => `<div><span class="label">${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${wdBlock}${trend}
+    <div class="actions"><button class="btn" data-act="menu" data-id="${id}">Retour</button><button class="btn primary" data-act="close">Fermer</button></div>`);
+}
+
+// Onglet Progrès › Quêtes : toutes les quêtes classées, celles qui coincent en premier.
+function viewQuestStats() {
+  const list = state.habits.filter(h => !h.archivedAt && typeOf(h) !== 'once').map(h => ({ h, st: questStats(h) }));
+  const scored = list.filter(x => x.st.type !== 'abstain').sort((a, b) => (rateOf(a.st) ?? 2) - (rateOf(b.st) ?? 2));
+  const abst = list.filter(x => x.st.type === 'abstain');
+  const tot = scored.reduce((a, x) => ({ due: a.due + x.st.due, done: a.done + x.st.done }), { due: 0, done: 0 });
+  const row = ({ h, st }) => { const r = rateOf(st); return `<button class="list-item qs-row" data-act="qstats" data-id="${h.id}">
+    <span style="font-size:22px">${esc(h.icon)}</span><span class="t">${esc(h.name)}<br><span class="muted small">${st.type === 'abstain' ? `${st.cur} j sans écart · record ${st.best} j` : `${st.done}/${st.due} · série ${st.cur} ${st.type === 'weekly' ? 'sem.' : 'j'} · record ${st.best}`}</span>
+    <span class="bar" style="margin-top:6px"><i style="width:${st.type === 'abstain' ? Math.min(1, st.cur / Math.max(st.best, 1)) * 100 : r == null ? 0 : r * 100}%;background:${st.type === 'abstain' ? 'var(--ok)' : rateCol(r)}"></i></span></span>
+    <b class="qs-pct" style="color:${st.type === 'abstain' ? 'var(--ok)' : rateCol(r)}">${st.type === 'abstain' ? `${st.cur} j` : pctTxt(r)}</b></button>`; };
+  const weak = scored.find(x => rateOf(x.st) != null && rateOf(x.st) < 0.6);
+  return `
+  <div class="card">
+    <div class="row between"><span class="label">Réussite globale</span><b class="big" style="font-size:26px;color:${rateCol(tot.due ? tot.done / tot.due : null)}">${pctTxt(tot.due ? tot.done / tot.due : null)}</b></div>
+    <p class="muted small" style="margin-top:6px">${tot.done} réussites sur ${tot.due} occasions${weak ? ` · à surveiller : <b style="color:var(--text)">${esc(weak.h.name)}</b>` : ''}. Touche une quête pour le détail.</p>
+  </div>
+  ${scored.length ? `<div class="card"><span class="label">Du plus fragile au plus solide</span>${scored.map(row).join('')}</div>` : '<div class="empty"><span class="e">📊</span>Pas encore de quête à analyser.</div>'}
+  ${abst.length ? `<div class="card"><span class="label">Abstinences</span>${abst.map(row).join('')}</div>` : ''}`;
+}
 
 // Si l'app reste ouverte après minuit, on bascule sur le nouveau jour.
 let lastDay = today();
