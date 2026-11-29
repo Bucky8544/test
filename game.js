@@ -136,14 +136,15 @@ const equippedFor = it => (it.comp ? gstate().comp[it.comp]?.weapon : gstate().g
 const recruited = L => G_SUPPORTS.filter(sp => L >= sp.lvl).map(sp => sp.id);
 const unlockedTiers = L => G_TIERS.map((t, i) => i).filter(i => L >= G_TIERS[i][4]);
 // Objet de butin : rareté tirée vers le haut, 1 effet dès Inhabituel, 2 dès Épique. Un coffre de boss garantit un effet.
-function makeLoot(L, rnd, boss) {
+function makeLoot(L, rnd, boss, legend) {
   const tiers = unlockedTiers(L);
   let tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(rnd(), 0.7) * tiers.length))];
   if (boss && tier === 0 && tiers.length > 1) tier = 1;
   if (tVal('flair') && rnd() * 100 < tVal('flair') && tiers.includes(tier + 1)) tier++;
+  if (legend) tier = tiers[tiers.length - 1]; // coffre de donjon : meilleure rareté débloquée
   const comps = recruited(L), slot = G_SLOTS[Math.floor(rnd() * G_SLOTS.length)][0];
   const it = comps.length && rnd() < 0.3 ? makeCompWeapon(comps[Math.floor(rnd() * comps.length)], tier, L) : makeItem(slot, tier, L);
-  const n = tier >= 3 ? 2 : tier >= 1 || boss ? 1 : 0, pool = G_AFFIX.map(a => a[0]);
+  const n = legend || tier >= 3 ? 2 : tier >= 1 || boss ? 1 : 0, pool = G_AFFIX.map(a => a[0]);
   it.fx = {};
   for (let i = 0; i < n; i++) {
     const id = pool.splice(Math.floor(rnd() * pool.length), 1)[0], [, , , lo, hi] = affixOf(id);
@@ -215,13 +216,13 @@ function waveOf(n) {
 
 /* ---------- combat (déterministe, utilisé en direct et hors-ligne) ---------- */
 class Battle {
-  constructor(stage, team, seed) {
+  constructor(stage, team, seed, foes) {
     this.stage = stage; this.t = 0; this.done = false; this.win = false; this.events = [];
     this.rnd = seeded('battle' + stage + ':' + seed);
     const mk = (u, side, i) => ({ ...u, side, i, max: u.hp, cur: u.hp, cdLeft: u.cd * (0.3 + 0.15 * i), alive: true });
     const bane = isBoss(stage) ? 1 + tVal('bane') / 100 : 1;
     this.allies = team.map((u, i) => mk({ ...u, atk: Math.round(u.atk * bane) }, 'ally', i));
-    this.foes = waveOf(stage).map((u, i) => mk(u, 'foe', i));
+    this.foes = (foes || waveOf(stage)).map((u, i) => mk(u, 'foe', i));
   }
   hit(src, dst, mult = 1, reflected) {
     const fx = src.fx || {}, crit = fx.crit && this.rnd() * 100 < fx.crit;
@@ -499,7 +500,7 @@ function viewGame(s) {
   const g = gstate(), L = s.level, team = teamOf(L, g.gear), hero = team[0], gt = gearTotals(g.gear);
   setTimeout(startArena);
   const free = talentPoints(L) - talentSpent();
-  const tabs = `<div class="tabs scroll" style="margin-top:12px">${[['team', 'Équipe'], ['talents', `Talents${free > 0 ? ` <b>${free}</b>` : ''}`], ['forge', 'Forge']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs scroll" style="margin-top:12px">${[['team', 'Équipe'], ['dungeon', 'Donjon'], ['talents', `Talents${free > 0 ? ` <b>${free}</b>` : ''}`], ['forge', 'Forge']].map(([f, l]) => `<button class="tab ${ui.game === f ? 'on' : ''}" data-act="gameTab" data-id="${f}">${l}</button>`).join('')}</div>`;
   const head = `
   <div class="row between"><h1 class="page-title">Arène</h1><span class="chip xp">Record : vague <b id="arena-best">${g.best}</b></span></div>
   <p class="muted small" id="arena-stage" style="margin-top:4px">${stageLabel(g.best + 1)}</p>
@@ -516,7 +517,7 @@ function viewGame(s) {
   </div>
   ${g.chests.length || g.loot.length ? `<div class="card chest-card">
     <span class="label">Coffres et butin</span>
-    ${g.chests.map(c => `<div class="list-item"><span class="gear-ico">${c.src === 'boss' ? '💀' : '🎁'}</span><span class="t"><b>${c.src === 'boss' ? `Coffre du boss · vague ${c.stage}` : 'Coffre de journée parfaite'}</b><br><span class="muted small">${c.src === 'boss' ? 'Au moins un effet spécial garanti' : esc(parse(c.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+    ${g.chests.map(c => `<div class="list-item"><span class="gear-ico">${c.src === 'boss' ? '💀' : c.src === 'dungeon' ? '👑' : '🎁'}</span><span class="t"><b>${c.src === 'boss' ? `Coffre du boss · vague ${c.stage}` : c.src === 'dungeon' ? 'Coffre légendaire du donjon' : 'Coffre de journée parfaite'}</b><br><span class="muted small">${c.src === 'dungeon' ? 'Meilleure rareté débloquée et 2 effets spéciaux' : c.src === 'boss' ? 'Au moins un effet spécial garanti' : esc(parse(c.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
       <button class="btn primary" style="padding:9px 12px" data-act="openChest" data-id="${c.id}">Ouvrir</button></div>`).join('')}
     ${g.loot.map((it, i) => { const cur = equippedFor(it), da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0); return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
       <span class="gear-ico">${slotInfo(it)[2]}</span>
@@ -527,6 +528,7 @@ function viewGame(s) {
     </div>`; }).join('')}
   </div>` : ''}`;
   if (ui.game === 'talents') return head + viewTalents(L, s);
+  if (ui.game === 'dungeon') return head + viewDungeon(L);
   if (ui.game === 'forge') {
     ensureStock();
     return head + `
@@ -573,6 +575,69 @@ function viewGame(s) {
 }
 
 
+
+/* ---------- donjon de la semaine ----------
+   5 étages, débloqués par les quêtes terminées depuis lundi. Difficulté fixée en début de semaine d'après ton record. */
+const G_DUNGEONS = ['Terrier des Rats-Rois', 'Antre de la Tisseuse', 'Bourbier du Roi-Crapaud', 'Crypte d\'Ombre-Lune', 'Grotte du Givre éternel', 'Forge du Dragon', 'Fosse des Abysses', 'Trône de la Citadelle'];
+const DG_SHARE = [0.15, 0.35, 0.55, 0.75, 0.9]; // part des quêtes prévues de la semaine pour ouvrir chaque étage
+const DG_DIFF = [0.5, 0.62, 0.74, 0.88, 0.97];
+// Quêtes prévues cette semaine (quotidiennes aux jours prévus + quota des hebdomadaires).
+function weekPlanned(mon) {
+  let n = 0;
+  for (const h of state.habits) {
+    const t = typeOf(h);
+    if (t === 'weekly' && activeOn(h, addDays(mon, 6))) n += h.perWeek;
+    else if (t === 'daily') for (let i = 0; i < 7; i++) { const k = addDays(mon, i); if (activeOn(h, k) && dueOn(h, k)) n++; }
+  }
+  return n;
+}
+function weekDoneCount(mon) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) { const k = addDays(mon, i); if (k > today()) break; n += Object.values(state.log[k] || {}).filter(e => e.s === 'done' && !e.quiz && !e.focus).length; }
+  return n;
+}
+function ensureDungeon() {
+  const g = gstate(), wk = mondayOf(today());
+  if (g.dungeon?.wk === wk) return g.dungeon;
+  const zi = Math.floor(seeded('dungeon' + wk + state.profile.startDate)() * G_DUNGEONS.length);
+  return (g.dungeon = { wk, zi, base: Math.max(6, g.best), cleared: [], tries: 0 });
+}
+function dungeonInfo() {
+  const d = ensureDungeon(), planned = Math.max(5, weekPlanned(d.wk)), done = weekDoneCount(d.wk);
+  const floors = DG_SHARE.map((p, i) => {
+    const need = Math.max(i + 1, Math.ceil(planned * p)), boss = i === 4, n = Math.max(3, Math.round(d.base * DG_DIFF[i]));
+    return { i, need, open: done >= need, cleared: d.cleared.includes(i), boss, n, gold: boss ? 0 : Math.round(15 + n * 2 * (i + 1)) };
+  });
+  return { d, planned, done, floors };
+}
+// Ennemis d'un étage : bestiaire de la zone du donjon, un peu plus coriaces qu'une vague normale.
+function dungeonFoes(d, f) {
+  const n = f.n, hp = 18 + 10 * n + 0.12 * n * n, atk = 3 + 1.2 * n + 0.012 * n * n, z = G_ZONES[d.zi], m = 1 + 0.05 * f.i;
+  if (f.boss) return [{ id: 'boss', icon: z[5], file: G_FOE_FILES[d.zi][3], boss: true, hp: Math.round(hp * 5 * m), atk: Math.round(atk * 1.5 * m), cd: 1.8 }];
+  return [0, 1, 2].map(i => ({ id: 'm' + i, icon: z[4][(f.i + i) % 3], file: G_FOE_FILES[d.zi][(f.i + i) % 3], hp: Math.round(hp * m), atk: Math.round(atk * m), cd: 1.5 + i * 0.1 }));
+}
+const foeImg = (file, icon) => (G_SPRITES.has(file) ? `<img src="assets/sprites/${file}.webp" alt="" loading="lazy">` : `<span>${icon}</span>`);
+function viewDungeon(L) {
+  const { d, planned, done, floors } = dungeonInfo(), z = G_ZONES[d.zi], days = 7 - ((parse(today()).getDay() + 6) % 7);
+  const team = teamOf(L, gstate().gear);
+  return `
+  <div class="card dungeon-head" style="--z1:${z[1]};--z2:${z[2]}">
+    <span class="label">Donjon de la semaine</span>
+    <b class="boss-name" style="margin:4px 0 2px">${G_DUNGEONS[d.zi]}</b>
+    <span class="small">${days > 1 ? `Encore ${days} jours` : 'Dernier jour'} · ${d.cleared.length} / 5 étages vaincus</span>
+    <div class="bar" style="margin-top:10px"><i style="width:${Math.min(1, done / floors[4].need) * 100}%"></i></div>
+    <span class="small">${done} quête${done > 1 ? 's' : ''} terminée${done > 1 ? 's' : ''} cette semaine sur ${planned} prévues</span>
+  </div>
+  <p class="muted small" style="margin-top:10px">Chaque étage s'ouvre avec tes quêtes de la semaine. Au sommet, un coffre légendaire. Tu peux retenter un étage autant que tu veux : les bonus du jour et les talents aident. Le donjon change lundi.</p>
+  ${floors.slice().reverse().map(f => { const foes = dungeonFoes(d, f); return `<div class="list-item floor ${f.cleared ? 'cleared' : f.open ? 'open' : 'locked'} ${f.boss ? 'boss' : ''}">
+    <span class="floor-n">${f.i + 1}</span>
+    <span class="floor-foes">${foes.map(x => foeImg(x.file, x.icon)).join('')}</span>
+    <span class="t"><b>${f.boss ? `Boss : ${z[5]} Gardien du donjon` : `Étage ${f.i + 1}`}</b><br><span class="muted small">${f.cleared ? '✓ Vaincu' : f.open ? `Puissance conseillée ~${Math.round(power(foes) * 1.05)}` : `🔒 ${f.need} quête${f.need > 1 ? 's' : ''} cette semaine (${done} / ${f.need})`} · ${f.boss ? '👑 Coffre légendaire' : `${f.gold} 🪙`}</span></span>
+    ${f.cleared ? '<span class="chip good">✓</span>' : f.open && (f.i === 0 || floors[f.i - 1].cleared) ? `<button class="btn primary" style="padding:9px 12px" data-act="dungeonFight" data-id="${f.i}">Combattre</button>` : f.open ? '<span class="chip">Étage précédent</span>' : '<span class="chip">🔒</span>'}
+  </div>`; }).join('')}
+  <p class="muted small" style="margin-top:10px">Ta puissance : ⚔️ ${power(team)}</p>`;
+}
+
 function viewTalents(L, s) {
   const pts = talentPoints(L), free = pts - talentSpent();
   return `
@@ -601,6 +666,24 @@ function equipItem(item) {
 }
 Object.assign(actions, {
   gameTab: id => { ui.game = id; render(); },
+  dungeonFight: i => {
+    const { d, floors } = dungeonInfo(), f = floors[+i], g = gstate(), L = compute().level;
+    if (!f || !f.open || f.cleared || (f.i && !floors[f.i - 1].cleared)) return;
+    d.tries++;
+    const team = teamOf(L, g.gear), b = new Battle(f.boss ? 10 : f.n * 10 + 1, team, 'dg' + d.wk + f.i + ':' + d.tries, dungeonFoes(d, f)).run();
+    const left = b.allies.filter(u => u.alive).length, z = G_ZONES[d.zi];
+    if (b.win) {
+      d.cleared.push(f.i);
+      if (f.boss) g.chests.push({ id: uid(), src: 'dungeon', d: today() }); else g.earned += f.gold;
+    }
+    save(); render();
+    openSheet(`<div class="quiz-end"><span class="quiz-big">${b.win ? (f.boss ? '👑' : '⚔️') : '💀'}</span>
+      <h2>${b.win ? (f.boss ? 'Donjon conquis !' : `Étage ${f.i + 1} vaincu`) : 'Défaite'}</h2>
+      <p class="muted">${b.win ? `En ${Math.round(b.t)} s · ${left} / ${team.length} héros debout` : `Ton équipe est tombée après ${Math.round(b.t)} s.`}</p>
+      <p style="margin-top:10px;font-weight:700">${b.win ? (f.boss ? `${z[5]} Le Gardien est terrassé. Le coffre légendaire t'attend dans l'onglet Équipe.` : `+${f.gold} 🪙`) : 'Renforce-toi et retente : termine des quêtes pour activer les bonus du jour, place tes talents ou améliore ton équipement.'}</p></div>
+      <div class="actions">${!b.win ? `<button class="btn" data-act="dungeonFight" data-id="${f.i}">Retenter</button>` : ''}<button class="btn primary" data-act="close">${b.win ? 'Continuer' : 'Fermer'}</button></div>`);
+    try { navigator.vibrate?.(b.win ? [40, 60, 40] : 200); } catch (e) { /* vibration indisponible */ }
+  },
   talentUp: id => {
     const t = talentOf(id), g = gstate(), L = compute().level;
     if (talentPoints(L) - talentSpent() <= 0 || tRank(id) >= t[4]) return;
@@ -623,9 +706,9 @@ Object.assign(actions, {
   openChest: id => {
     const g = gstate(), c = g.chests.find(x => x.id === id);
     if (!c) return;
-    const it = makeLoot(compute().level, seeded('chest' + c.id), c.src === 'boss');
+    const it = makeLoot(compute().level, seeded('chest' + c.id), c.src !== 'perfect', c.src === 'dungeon');
     g.chests = g.chests.filter(x => x !== c); g.loot.unshift(it);
-    save(); render(); toast(`${c.src === 'boss' ? '💀' : '🎁'} ${it.name} (${G_TIERS[it.tier][0]})${Object.keys(it.fx).length ? ' · ' + fxText(it.fx) : ''}`, true);
+    save(); render(); toast(`${c.src === 'boss' ? '💀' : c.src === 'dungeon' ? '👑' : '🎁'} ${it.name} (${G_TIERS[it.tier][0]})${Object.keys(it.fx).length ? ' · ' + fxText(it.fx) : ''}`, true);
   },
   equipLoot: i => {
     const g = gstate(), it = g.loot[+i];

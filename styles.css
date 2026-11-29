@@ -471,3 +471,17 @@ h1, h2, h3, p { margin: 0; }
 .talent:not(:disabled):active { transform: scale(.97); }
 .talent:disabled { cursor: default; }
 .talent:not(:disabled) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* donjon */
+.dungeon-head { background: linear-gradient(135deg, var(--z1), var(--z2)); border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+.dungeon-head .small { color: color-mix(in srgb, var(--text) 85%, transparent); }
+.floor { align-items: center; gap: 10px; }
+.floor-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: var(--surface2); border: 1.5px solid var(--line); }
+.floor.open .floor-n { border-color: var(--accent); color: var(--accent); }
+.floor.cleared .floor-n { border-color: var(--ok); color: var(--ok); }
+.floor.boss .floor-n { border-color: var(--gold); color: var(--gold); }
+.floor.locked { opacity: .6; }
+.floor-foes { flex: none; display: flex; width: 74px; }
+.floor-foes img, .floor-foes span { width: 34px; height: 34px; object-fit: contain; margin-right: -14px; font-size: 24px; display: grid; place-items: center; }
+.floor.boss .floor-foes img { width: 52px; height: 52px; }
+.floor .t { flex: 1; min-width: 0; }
