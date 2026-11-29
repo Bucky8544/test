@@ -1,6 +1,6 @@
 # Ascension — Prompts des images
 
-52 images à générer. Version PDF : `prompts-images.pdf`.
+56 images à générer. Version PDF : `prompts-images.pdf`.
 
 ## A. Cartes de quêtes
 
@@ -11,7 +11,7 @@ Format : 3:2 paysage (ex. 1536 × 1024) — export : 1200 × 800 px, WebP, < 150
 Fichier : `assets/quests/reveil.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details, seen from behind, opening a window at sunrise, alarm clock on the bedside table, warm light flooding a dark bedroom. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants, seen from behind, opening a window at sunrise, alarm clock on the bedside table, warm light flooding a dark bedroom. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A2 — 🏃 Course
@@ -19,7 +19,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/course.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details running through a quiet city street at dusk, seen from behind, dynamic stride, long shadows. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants running through a quiet city street at dusk, seen from behind, dynamic stride, long shadows. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A3 — 💪 Musculation
@@ -27,7 +27,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/muscu.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details doing push-ups on a wooden floor in a sunlit room, focused expression, sweat drops, low camera angle. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants doing push-ups on a wooden floor in a sunlit room, focused expression, sweat drops, low camera angle. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A4 — 📚 Lecture
@@ -35,7 +35,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/lecture.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details reading a red book in an armchair by a window at sunset, plants around, peaceful atmosphere. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants reading a red book in an armchair by a window at sunset, plants around, peaceful atmosphere. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A5 — 🧘 Méditation
@@ -43,7 +43,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/meditation.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details meditating cross-legged on a rooftop at dawn, eyes closed, city skyline far below, soft mist. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants meditating cross-legged on a rooftop at dawn, eyes closed, city skyline far below, soft mist. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A6 — 💧 Hydratation
@@ -51,7 +51,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/eau.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details drinking a large glass of water in a kitchen, morning light through the glass, water sparkling. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants drinking a large glass of water in a kitchen, morning light through the glass, water sparkling. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A7 — 🥗 Repas sain
@@ -59,7 +59,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/repas.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details preparing a colorful healthy bowl of vegetables on a kitchen counter, warm evening light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants preparing a colorful healthy bowl of vegetables on a kitchen counter, warm evening light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A8 — 🚿 Douche froide
@@ -67,7 +67,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/douche.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details standing under a cold shower, head tilted back, water spray and mist catching orange backlight, shoulders-up framing. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants standing under a cold shower, head tilted back, water spray and mist catching orange backlight, shoulders-up framing. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A9 — ✍️ Journal
@@ -75,7 +75,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/journal.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details writing in a notebook at a desk lit by a small lamp at night, city lights outside the window. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants writing in a notebook at a desk lit by a small lamp at night, city lights outside the window. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A10 — 🎯 Objectif
@@ -83,7 +83,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/objectif.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details standing in front of a wall covered with plans and a target board, arms crossed, determined look. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants standing in front of a wall covered with plans and a target board, arms crossed, determined look. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A11 — 💻 Travail profond
@@ -91,7 +91,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/travail.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details working on a laptop late at night with headphones on, screen glow on the face, tidy desk. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants working on a laptop late at night with headphones on, screen glow on the face, tidy desk. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A12 — 🎸 Musique
@@ -99,7 +99,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/musique.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details practicing guitar sitting on a bed, sunset light through the blinds. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants practicing guitar sitting on a bed, sunset light through the blinds. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ### A13 — 🛏️ Coucher tôt
@@ -107,63 +107,55 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/quests/sommeil.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details sleeping peacefully in bed, phone turned off on the nightstand, moonlight and a faint orange street glow. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants sleeping peacefully in bed, phone turned off on the nightstand, moonlight and a faint orange street glow. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A14 — 🚭 Sans tabac
-
-Fichier : `assets/quests/tabac.webp`
-
-```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details on a balcony breathing fresh air deeply, a crushed empty cigarette pack left on the railing, clear evening sky. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
-```
-
-### A15 — 📵 Sans écran
+### A14 — 📵 Sans écran
 
 Fichier : `assets/quests/ecran.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details placing a smartphone into a drawer and walking away toward a window, calm evening room. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants placing a smartphone into a drawer and walking away toward a window, calm evening room. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A16 — 🤝 Proches
+### A15 — 🤝 Proches
 
 Fichier : `assets/quests/proches.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details laughing with two friends at a café terrace in the evening, string lights, warm friendly mood. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants laughing with two friends at a café terrace in the evening, string lights, warm friendly mood. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A17 — 🧹 Rangement
+### A16 — 🧹 Rangement
 
 Fichier : `assets/quests/menage.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details tidying a bright minimalist room, folding clothes, open window with curtains moving in the wind. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants tidying a bright minimalist room, folding clothes, open window with curtains moving in the wind. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A18 — 💰 Budget
+### A17 — 💰 Budget
 
 Fichier : `assets/quests/budget.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details at a desk reviewing a notebook of accounts with a few coins and a small piggy bank, focused, desk lamp light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants at a desk reviewing a notebook of accounts with a few coins and a small piggy bank, focused, desk lamp light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A19 — 🌍 Langues
+### A18 — 🌍 Langues
 
 Fichier : `assets/quests/langues.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details studying with an open dictionary and flashcards, a globe on the desk, sunset light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants studying with an open dictionary and flashcards, a globe on the desk, sunset light. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
-### A20 — ⭐ Générique
+### A19 — ⭐ Générique
 
 Fichier : `assets/quests/generique.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details walking up a long staircase toward a glowing orange sky, seen from behind, symbol of progress. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants walking up a long staircase toward a glowing orange sky, seen from behind, symbol of progress. Modern anime illustration, clean cel shading, cinematic golden-hour lighting, dark charcoal palette with vivid orange and amber accents, detailed background, calm determined mood. Wide composition, subject on the right, darker empty left third for text overlay. No text, no letters, no logo, no watermark.
 ```
 
 ## B. Succès
@@ -298,29 +290,69 @@ Fichier : `assets/achievements/master.webp`
 A samurai in mid sword strike in front of a huge full moon, swirling leaves. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
-### B17 — Mi-parcours
+### B17 — Niveau 50
 
-Fichier : `assets/achievements/half.webp`
-
-```
-A hiker resting at a mountain pass halfway up, looking at the summit ahead and the valley behind. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
-```
-
-### B18 — Sommet
-
-Fichier : `assets/achievements/prog.webp`
+Fichier : `assets/achievements/l50.webp`
 
 ```
 A hero standing on the highest summit above the clouds, planting a flag, radiant sun behind. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
 ```
 
+### B18 — Niveau 100
+
+Fichier : `assets/achievements/l100.webp`
+
+```
+A crowned hero silhouette standing on a cliff before a vast glowing galaxy and shooting stars. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B19 — Régulier
+
+Fichier : `assets/achievements/weekly.webp`
+
+```
+A lighthouse keeper lighting the great lamp at dusk, a steady beam sweeping over a calm sea. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B20 — Volonté de fer
+
+Fichier : `assets/achievements/abst30.webp`
+
+```
+A hero breaking heavy iron chains at dawn on a cliff edge, glowing fragments flying. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B21 — Explorateur
+
+Fichier : `assets/achievements/camp.webp`
+
+```
+A hero holding an old map at a mountain crossroads, a long winding path leading to a distant castle. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B22 — Concentré
+
+Fichier : `assets/achievements/focus.webp`
+
+```
+A hero working at a desk inside a calm glowing bubble while a storm rages outside the window. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
+### B23 — Efficace
+
+Fichier : `assets/achievements/once10.webp`
+
+```
+A hero slicing through a swirl of floating paper scrolls with one swift sword strike. Modern anime illustration, painterly vivid colors, epic scenic composition, dramatic sky, square format, one clear central subject readable at small size. No text, no letters, no logo, no watermark.
+```
+
 ## C. Emblèmes de rang
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : 512 × 512 px, PNG fond transparent (détourer le noir)
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir uni : le détourage est fait à l'intégration
 
 ### C1 — Bronze
 
-Fichier : `assets/ranks/bronze.png`
+Fichier : `assets/ranks/bronze.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of worn bronze, simple short wings, small amber gem.
@@ -328,7 +360,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C2 — Argent
 
-Fichier : `assets/ranks/argent.png`
+Fichier : `assets/ranks/argent.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of polished silver, medium wings, pale blue gem.
@@ -336,7 +368,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C3 — Or
 
-Fichier : `assets/ranks/or.png`
+Fichier : `assets/ranks/or.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of shining gold, wide wings, orange gem, small crown detail.
@@ -344,7 +376,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C4 — Platine
 
-Fichier : `assets/ranks/platine.png`
+Fichier : `assets/ranks/platine.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of bright platinum with teal accents, large layered wings, turquoise gem.
@@ -352,7 +384,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C5 — Diamant
 
-Fichier : `assets/ranks/diamant.png`
+Fichier : `assets/ranks/diamant.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of faceted diamond crystal with blue glow, large sharp wings, brilliant white gem.
@@ -360,7 +392,7 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ### C6 — Légende
 
-Fichier : `assets/ranks/legende.png`
+Fichier : `assets/ranks/legende.webp`
 
 ```
 Video game rank emblem, symmetrical heraldic crest with wings and a central gem, metallic shading, front view, centered on a pure black background, subtle orange rim light, square format. No text, no letters, no logo, no watermark. The emblem is made of black metal and molten orange fire, huge flaming wings, glowing ember gem, crown on top.
@@ -368,11 +400,11 @@ Video game rank emblem, symmetrical heraldic crest with wings and a central gem,
 
 ## D. Icônes d'attributs
 
-Format : 1:1 carré (ex. 1024 × 1024) — export : 128 × 128 px, PNG fond transparent
+Format : 1:1 carré (ex. 1024 × 1024) — export : Fond noir ou blanc uni : le détourage est fait à l'intégration
 
 ### D1 — Corps
 
-Fichier : `assets/attrs/corps.png`
+Fichier : `assets/attrs/corps.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a flexed arm / dumbbell symbol, coral red (#ff6b6b).
@@ -380,7 +412,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D2 — Esprit
 
-Fichier : `assets/attrs/esprit.png`
+Fichier : `assets/attrs/esprit.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a lotus flower symbol, turquoise (#2ee6c8).
@@ -388,7 +420,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D3 — Discipline
 
-Fichier : `assets/attrs/discipline.png`
+Fichier : `assets/attrs/discipline.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: a shield with a padlock symbol, violet (#9d85ff).
@@ -396,7 +428,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D4 — Savoir
 
-Fichier : `assets/attrs/savoir.png`
+Fichier : `assets/attrs/savoir.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: an open book symbol, amber yellow (#ffc857).
@@ -404,7 +436,7 @@ Minimal flat game icon, one single symbol, thick clean geometric shapes, centere
 
 ### D5 — Social
 
-Fichier : `assets/attrs/social.png`
+Fichier : `assets/attrs/social.webp`
 
 ```
 Minimal flat game icon, one single symbol, thick clean geometric shapes, centered on a pure black background, square format. No text, no letters, no logo, no watermark. Symbol: two hands shaking symbol, sky blue (#5cc8ff).
@@ -419,7 +451,7 @@ Format : voir chaque image — export : WebP, < 250 Ko
 Fichier : `assets/screens/accueil.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details, three-quarter view from the waist up, confident slight smile, reaching a hand toward the viewer, vertical composition with empty dark space at the top for a title. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants, three-quarter view from the waist up, confident slight smile, reaching a hand toward the viewer, vertical composition with empty dark space at the top for a title. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
 ```
 
 ### E2 — Montée de niveau — portrait 2:3 (1024 × 1536)
@@ -427,7 +459,7 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/screens/niveau.webp`
 
 ```
-A young adult hero with short messy black hair, wearing a dark technical jacket with orange details seen from behind, fist raised, surrounded by a rising column of orange energy and floating embers, dark background, empty space in the center-top for a large number. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
+A man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants seen from behind, fist raised, surrounded by a rising column of orange energy and floating embers, dark background, empty space in the center-top for a large number. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
 ```
 
 ### E3 — Avatar par défaut — carré 1:1 (1024 × 1024)
@@ -435,5 +467,5 @@ A young adult hero with short messy black hair, wearing a dark technical jacket 
 Fichier : `assets/screens/avatar.webp`
 
 ```
-Close-up portrait of a young adult hero with short messy black hair, wearing a dark technical jacket with orange details, facing the viewer, calm determined eyes, simple dark background with an orange glow, centered for a circular crop. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
+Close-up portrait of a man in his late twenties with short tousled brown hair and a short beard, wearing a dark grey technical jacket with orange piping and chest harness straps, dark cargo pants, facing the viewer, calm determined eyes, simple dark background with an orange glow, centered for a circular crop. Modern anime illustration, clean cel shading, cinematic lighting, dark charcoal palette with vivid orange and amber accents, night city with glowing orange lights in the background. No text, no letters, no logo, no watermark.
 ```
