@@ -40,7 +40,15 @@ const G_FOE_FILES = [
   ['z4-squelette', 'z4-zombie', 'z4-fantome', 'z4-boss'], ['z5-aigle', 'z5-belier', 'z5-troll', 'z5-boss'], ['z6-salamandre', 'z6-ogre', 'z6-elementaire', 'z6-boss'],
   ['z7-calmar', 'z7-pieuvre', 'z7-requin', 'z7-boss'], ['z8-gobelin', 'z8-diablotin', 'z8-automate', 'z8-boss'],
 ];
+// Fonds de zone illustrés (assets/arena/z1.webp … z8.webp). Sans entrée, la zone garde son décor dessiné.
+const G_BACKS = new Set([]);
 const G_IMG = {};
+function backdrop(zi) {
+  const id = 'z' + (zi + 1);
+  if (!G_BACKS.has(id)) return null;
+  const im = G_IMG['bg-' + id] ||= Object.assign(new Image(), { src: `assets/arena/${id}.webp` });
+  return im.complete && im.naturalWidth ? im : null;
+}
 function sprite(id) {
   if (!id || !G_SPRITES.has(id)) return null;
   const im = G_IMG[id] ||= Object.assign(new Image(), { src: `assets/sprites/${id}.webp` });
@@ -267,13 +275,22 @@ function frame(ts) {
     }
   } else if ((arena.outro -= dt) <= 0) newBattle();
   // décor
-  const z = zoneOf(b.stage), sky = c.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, z[1]); sky.addColorStop(1, z[2]); c.fillStyle = sky; c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(0, H * 0.62);
-  for (let x = 0; x <= W; x += W / 8) c.lineTo(x, H * (0.5 + 0.1 * Math.sin(x * 0.02 + b.stage)));
-  c.lineTo(W, H); c.lineTo(0, H); c.fill();
-  c.fillStyle = z[3]; c.fillRect(0, H * 0.7, W, H * 0.3);
-  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, H * 0.7, W, 3);
+  const z = zoneOf(b.stage), bg = backdrop(Math.floor((b.stage - 1) / 10) % G_ZONES.length);
+  if (bg) {
+    // image « cover » calée en bas : le sol reste sous les pieds quelle que soit la largeur de l'écran
+    const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k;
+    c.drawImage(bg, (W - w) / 2, H - h, w, h);
+    const shade = c.createLinearGradient(0, H * 0.55, 0, H); shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.35)');
+    c.fillStyle = shade; c.fillRect(0, H * 0.55, W, H * 0.45);
+  } else {
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, z[1]); sky.addColorStop(1, z[2]); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(0, H * 0.62);
+    for (let x = 0; x <= W; x += W / 8) c.lineTo(x, H * (0.5 + 0.1 * Math.sin(x * 0.02 + b.stage)));
+    c.lineTo(W, H); c.lineTo(0, H); c.fill();
+    c.fillStyle = z[3]; c.fillRect(0, H * 0.7, W, H * 0.3);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, H * 0.7, W, 3);
+  }
   // unités
   const s = Math.min(46, H * 0.2), t = ts / 1000;
   const units = [...b.allies, ...b.foes].sort((a, b2) => a.y - b2.y);
