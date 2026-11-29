@@ -183,6 +183,11 @@ h1, h2, h3, p { margin: 0; }
 .gear-item .gear-ico { border-color: var(--r); }
 .up { color: var(--ok); } .down { color: var(--danger); }
 .locked-row { opacity: .55; }
+.buff { opacity: .55; }
+.buff.on { opacity: 1; }
+.buff.on .name { color: var(--ok); }
+.fx-line { color: var(--accent); font-weight: 700; }
+.chest-card { border-color: var(--gold); background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 10%, var(--surface)), var(--surface) 60%); }
 
 /* ---------- cadres de rang (carte de joueur) ---------- */
 .card.frame { border-width: 2px; }

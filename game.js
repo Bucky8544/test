@@ -54,6 +54,22 @@ function sprite(id) {
   const im = G_IMG[id] ||= Object.assign(new Image(), { src: `assets/sprites/${id}.webp` });
   return im.complete && im.naturalWidth ? im : null;
 }
+// Bonus du jour : une quête terminée aujourd'hui dans un attribut renforce un membre de l'équipe.
+// [attribut, cible, stat, bonus, libellé]
+const G_BUFFS = [
+  ['corps', 'hero', 'atk', 0.10, 'Héros : +10 % d\'attaque'],
+  ['esprit', 'priest', 'heal', 0.25, 'Elwen : +25 % de soins'],
+  ['social', 'archer', 'atk', 0.15, 'Lyra : +15 % de dégâts'],
+  ['savoir', 'mage', 'atk', 0.15, 'Kael : +15 % de dégâts'],
+  ['discipline', 'guard', 'hp', 0.15, 'Brom : +15 % de PV'],
+];
+// Effets spéciaux des objets de butin : [id, nom, icône, valeur min, valeur max (en %), description]
+const G_AFFIX = [
+  ['crit', 'Critique', '💥', 4, 10, 'chance de coup critique (dégâts ×2)'],
+  ['vol', 'Vol de vie', '🩸', 3, 8, 'des dégâts infligés rendus en PV'],
+  ['epine', 'Épines', '🌵', 6, 15, 'des dégâts reçus renvoyés à l\'attaquant'],
+];
+const affixOf = id => G_AFFIX.find(a => a[0] === id);
 const G_BOSS_GOLD = 5; // or au premier passage d'un boss : 5 × numéro de vague
 
 /* ---------- objets ---------- */
@@ -70,19 +86,52 @@ function makeItem(slot, tier, L) {
   return { slot, tier, lvl: L, name: `${slotOf(slot)[3]} ${G_TIERS[tier][1]}`, price: itemPrice(tier, L), ...itemStats(slot, tier, L) };
 }
 const unlockedTiers = L => G_TIERS.map((t, i) => i).filter(i => L >= G_TIERS[i][4]);
+// Objet de butin : rareté tirée vers le haut, 1 effet dès Inhabituel, 2 dès Épique. Un coffre de boss garantit un effet.
+function makeLoot(L, rnd, boss) {
+  const tiers = unlockedTiers(L);
+  let tier = tiers[Math.min(tiers.length - 1, Math.floor(Math.pow(rnd(), 0.7) * tiers.length))];
+  if (boss && tier === 0 && tiers.length > 1) tier = 1;
+  const slot = G_SLOTS[Math.floor(rnd() * G_SLOTS.length)][0];
+  const it = makeItem(slot, tier, L);
+  const n = tier >= 3 ? 2 : tier >= 1 || boss ? 1 : 0, pool = G_AFFIX.map(a => a[0]);
+  it.fx = {};
+  for (let i = 0; i < n; i++) {
+    const id = pool.splice(Math.floor(rnd() * pool.length), 1)[0], [, , , lo, hi] = affixOf(id);
+    it.fx[id] = Math.round(lo + (hi - lo) * rnd() * (0.6 + 0.1 * tier));
+  }
+  it.price = Math.round(it.price * (1 + 0.25 * n));
+  return it;
+}
+const fxText = fx => Object.entries(fx || {}).map(([id, v]) => `${affixOf(id)[2]} ${affixOf(id)[1]} ${v} %`).join(' · ');
 
 /* ---------- équipe ---------- */
 function gearTotals(gear) {
   return Object.values(gear || {}).reduce((a, it) => ({ atk: a.atk + it.atk, hp: a.hp + it.hp }), { atk: 0, hp: 0 });
 }
+function gearAffixes(gear) {
+  const fx = {};
+  for (const it of Object.values(gear || {})) for (const [id, v] of Object.entries(it.fx || {})) fx[id] = (fx[id] || 0) + v;
+  return fx;
+}
+// Attributs travaillés aujourd'hui (quêtes, séances, rattrapages, concentration…).
+function todayAttrs() {
+  return new Set(Object.values(state.log[today()] || {}).filter(e => e.s === 'done').map(e => e.attr));
+}
+const activeBuffs = () => { const at = todayAttrs(); return G_BUFFS.filter(b => at.has(b[0])); };
 function teamOf(L, gear) {
   const g = gearTotals(gear), bAtk = 8 + 2 * L, bHp = 80 + 15 * L;
   const look = heroLook(gear);
   const best = Math.max(-1, ...Object.values(gear || {}).map(it => it.tier));
-  const team = [{ id: 'hero', name: state.profile?.name || 'Héros', kind: 'melee', atk: bAtk + g.atk, hp: bHp + g.hp, cd: 1, look, aura: best > 0 ? G_TIERS[best][2] : null }];
+  const team = [{ id: 'hero', name: state.profile?.name || 'Héros', kind: 'melee', atk: bAtk + g.atk, hp: bHp + g.hp, cd: 1, look, aura: best > 0 ? G_TIERS[best][2] : null, fx: gearAffixes(gear) }];
   for (const s of G_SUPPORTS) if (L >= s.lvl) {
     team.push({ id: s.id, name: s.name, kind: s.kind, atk: Math.round((bAtk + g.atk * 0.5) * s.atk), hp: Math.round((bHp + g.hp * 0.5) * s.hp), cd: s.cd,
       look: { skin: '#f1c7a1', ...s.look } });
+  }
+  for (const [, id, stat, k] of activeBuffs()) {
+    const u = team.find(x => x.id === id);
+    if (!u) continue;
+    if (stat === 'heal') u.healMul = 1 + k; else u[stat] = Math.round(u[stat] * (1 + k));
+    u.buffed = true;
   }
   return team;
 }
@@ -111,11 +160,18 @@ class Battle {
     this.allies = team.map((u, i) => mk(u, 'ally', i));
     this.foes = waveOf(stage).map((u, i) => mk(u, 'foe', i));
   }
-  hit(src, dst, mult = 1) {
-    const dmg = Math.max(1, Math.round(src.atk * mult * (0.9 + this.rnd() * 0.2)));
+  hit(src, dst, mult = 1, reflected) {
+    const fx = src.fx || {}, crit = fx.crit && this.rnd() * 100 < fx.crit;
+    const dmg = Math.max(1, Math.round(src.atk * mult * (crit ? 2 : 1) * (0.9 + this.rnd() * 0.2)));
     dst.cur = Math.max(0, dst.cur - dmg);
-    this.events.push({ type: 'hit', src, dst, dmg, kind: src.kind });
+    this.events.push({ type: 'hit', src, dst, dmg, kind: reflected ? 'thorns' : src.kind, crit });
     if (!dst.cur) { dst.alive = false; this.events.push({ type: 'die', dst }); }
+    if (fx.vol && src.alive && !reflected) {
+      const amt = Math.max(1, Math.round((dmg * fx.vol) / 100));
+      src.cur = Math.min(src.max, src.cur + amt);
+      this.events.push({ type: 'heal', src, dst: src, amt, vol: true });
+    }
+    if (dst.fx?.epine && !reflected && src.alive) this.hit(dst, src, dst.fx.epine / 100 * dmg / Math.max(1, dst.atk), true);
   }
   step(dt) {
     if (this.done) return;
@@ -129,7 +185,7 @@ class Battle {
         if (!target) break;
         if (u.kind === 'heal') {
           const w = this.allies.filter(a => a.alive).sort((a, b) => a.cur / a.max - b.cur / b.max)[0];
-          const amt = Math.round(u.atk * 2.2);
+          const amt = Math.round(u.atk * 2.2 * (u.healMul || 1));
           w.cur = Math.min(w.max, w.cur + amt);
           this.events.push({ type: 'heal', src: u, dst: w, amt });
         } else if (u.kind === 'aoe') {
@@ -157,7 +213,8 @@ function clearStage(n, quiet) {
   g.best = n;
   if (!isBoss(n)) return 0;
   const gold = G_BOSS_GOLD * n; g.earned += gold;
-  if (!quiet) toast(`💀 Boss de la vague ${n} vaincu ! +${gold} 🪙`, true);
+  g.chests.push({ id: uid(), src: 'boss', stage: n, d: today() });
+  if (!quiet) toast(`💀 Boss de la vague ${n} vaincu ! +${gold} 🪙 et un coffre`, true);
   return gold;
 }
 // Rattrapage hors-ligne : l'équipe a continué de pousser pendant ton absence.
@@ -178,6 +235,26 @@ function catchUp() {
   if (g.best > from) toast(`⚔️ Pendant ton absence : vagues ${from + 1} à ${g.best} franchies${gold ? `, +${gold} 🪙 de boss` : ''}`, true);
   save();
 }
+
+/* ---------- coffres de journée parfaite ---------- */
+// Un coffre par journée parfaite (7 derniers jours). Si la journée cesse d'être parfaite avant l'ouverture, le coffre repart.
+function ensureChests() {
+  const g = gstate();
+  if (!state.profile) return;
+  for (let i = 0; i < 7; i++) {
+    const k = addDays(today(), -i);
+    if (k < state.profile.startDate) break;
+    const has = g.chestDays[k], perfect = isPerfect(k);
+    if (perfect && !has) {
+      g.chestDays[k] = 1; g.chests.push({ id: uid(), src: 'perfect', d: k });
+      if (i === 0) toast('🎁 Journée parfaite : un coffre t\'attend dans l\'Arène', true);
+    } else if (!perfect && has) {
+      const c = g.chests.find(c => c.src === 'perfect' && c.d === k);
+      if (c) { g.chests = g.chests.filter(x => x !== c); delete g.chestDays[k]; }
+    }
+  }
+}
+window.ensureChests = ensureChests;
 
 /* ---------- Forgeron ---------- */
 function ensureStock(force) {
@@ -261,7 +338,7 @@ function frame(ts) {
       if (e.type === 'hit') {
         e.src.lunge = 0.22; e.dst.flash = 0.15;
         if (e.kind === 'ranged') arena.fx.push({ type: 'arrow', x: e.src.x, y: e.src.y - 30, tx: e.dst.x, ty: e.dst.y - 25, t: 0, d: 0.25 });
-        arena.fx.push({ type: 'txt', x: e.dst.x + (Math.random() - 0.5) * 14, y: e.dst.y - 60, txt: '-' + e.dmg, col: e.src.side === 'foe' ? '#ff5a4f' : '#f3ecdc', t: 0, d: 0.9 });
+        arena.fx.push({ type: 'txt', x: e.dst.x + (Math.random() - 0.5) * 14, y: e.dst.y - 60, txt: (e.crit ? 'CRIT -' : '-') + e.dmg, col: e.crit ? '#ffb347' : e.kind === 'thorns' ? '#8fdc6a' : e.src.side === 'foe' ? '#ff5a4f' : '#f3ecdc', t: 0, d: 0.9, big: e.crit });
       } else if (e.type === 'heal') {
         arena.fx.push({ type: 'txt', x: e.dst.x, y: e.dst.y - 64, txt: '+' + e.amt, col: '#46d37a', t: 0, d: 0.9 }); e.dst.glow = 0.4;
       } else if (e.type === 'aoe') b.foes.forEach(f => f.alive && arena.fx.push({ type: 'boom', x: f.x, y: f.y - 25, t: 0, d: 0.45 }));
@@ -324,7 +401,7 @@ function frame(ts) {
   arena.fx = arena.fx.filter(f => (f.t += dt) < f.d);
   for (const f of arena.fx) {
     const k = f.t / f.d;
-    if (f.type === 'txt') { c.globalAlpha = 1 - k; c.font = `900 ${13}px Archivo, sans-serif`; c.textAlign = 'center'; c.fillStyle = f.col; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(f.txt, f.x, f.y - k * 22); c.fillText(f.txt, f.x, f.y - k * 22); }
+    if (f.type === 'txt') { c.globalAlpha = 1 - k; c.font = `900 ${f.big ? 17 : 13}px Archivo, sans-serif`; c.textAlign = 'center'; c.fillStyle = f.col; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(f.txt, f.x, f.y - k * 22); c.fillText(f.txt, f.x, f.y - k * 22); }
     if (f.type === 'arrow') { const x = f.x + (f.tx - f.x) * k, y = f.y + (f.ty - f.y) * k; c.strokeStyle = '#f3ecdc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, y); c.lineTo(x, y); c.stroke(); }
     if (f.type === 'boom') { c.globalAlpha = 1 - k; c.fillStyle = '#ff6a00'; c.shadowColor = '#ff6a00'; c.shadowBlur = 20; c.beginPath(); c.arc(f.x, f.y, 8 + k * 24, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; }
     c.globalAlpha = 1;
@@ -352,8 +429,28 @@ function viewGame(s) {
   <div class="row between"><h1 class="page-title">Arène</h1><span class="chip xp">Record : vague <b id="arena-best">${g.best}</b></span></div>
   <p class="muted small" id="arena-stage" style="margin-top:4px">${stageLabel(g.best + 1)}</p>
   <canvas id="arena" class="arena" aria-label="Combat automatique de ton équipe"></canvas>
-  <div class="q-top" style="margin-top:10px"><span class="chip">⚔️ Puissance ${power(team)}</span><span class="chip">🗡️ ATQ ${hero.atk}</span><span class="chip">❤️ PV ${hero.hp}</span><span class="chip">👥 ${team.length} / 5</span></div>
+  <div class="q-top" style="margin-top:10px"><span class="chip">⚔️ Puissance ${power(team)}</span><span class="chip">🗡️ ATQ ${hero.atk}</span><span class="chip">❤️ PV ${hero.hp}</span><span class="chip">👥 ${team.length} / 5</span>${Object.keys(hero.fx).length ? `<span class="chip title">${fxText(hero.fx)}</span>` : ''}</div>
   ${tabs}`;
+  const buffs = activeBuffs(), at = todayAttrs();
+  const extra = `
+  <div class="card">
+    <div class="row between"><span class="label">Bonus du jour</span><span class="chip ${buffs.length ? 'good' : ''}">${buffs.length} / ${G_BUFFS.length} actifs</span></div>
+    <p class="muted small" style="margin:6px 0 4px">Termine une quête de l'attribut aujourd'hui pour renforcer ton équipe jusqu'à minuit.</p>
+    ${G_BUFFS.map(([a, id, , , label]) => { const on = at.has(a), here = team.some(u => u.id === id); return `<div class="stat-row buff ${on ? 'on' : ''}"><span>${attrIcon(a)}</span><span class="name">${ATTRS[a].label}</span>
+      <span class="small" style="margin-left:auto;text-align:right">${label}${here ? '' : ' <span class="muted">(pas encore recruté)</span>'}</span><span class="chip ${on ? 'good' : ''}">${on ? '✓' : '—'}</span></div>`; }).join('')}
+  </div>
+  ${g.chests.length || g.loot.length ? `<div class="card chest-card">
+    <span class="label">Coffres et butin</span>
+    ${g.chests.map(c => `<div class="list-item"><span class="gear-ico">${c.src === 'boss' ? '💀' : '🎁'}</span><span class="t"><b>${c.src === 'boss' ? `Coffre du boss · vague ${c.stage}` : 'Coffre de journée parfaite'}</b><br><span class="muted small">${c.src === 'boss' ? 'Au moins un effet spécial garanti' : esc(parse(c.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></span>
+      <button class="btn primary" style="padding:9px 12px" data-act="openChest" data-id="${c.id}">Ouvrir</button></div>`).join('')}
+    ${g.loot.map((it, i) => { const cur = g.gear[it.slot], da = it.atk - (cur?.atk || 0), dh = it.hp - (cur?.hp || 0); return `<div class="list-item gear-item" style="--r:${G_TIERS[it.tier][2]}">
+      <span class="gear-ico">${slotOf(it.slot)[2]}</span>
+      <span class="t"><b style="color:var(--r)">${esc(it.name)}</b> <span class="muted small">· ${G_TIERS[it.tier][0]}</span><br><span class="muted small">${slotOf(it.slot)[1]} · niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}</span>
+        ${Object.keys(it.fx || {}).length ? `<br><span class="small fx-line">${fxText(it.fx)}</span>` : ''}
+        <br><span class="small"><span class="${da >= 0 ? 'up' : 'down'}">${da >= 0 ? '+' : ''}${da} ATQ</span> · <span class="${dh >= 0 ? 'up' : 'down'}">${dh >= 0 ? '+' : ''}${dh} PV</span> ${cur ? 'vs équipé' : '(emplacement vide)'}</span></span>
+      <span class="btn-col" style="gap:6px"><button class="btn primary" style="padding:8px 10px" data-act="equipLoot" data-id="${i}">Équiper</button><button class="btn" style="padding:8px 10px" data-act="sellLoot" data-id="${i}">${Math.floor(it.price / 2)} 🪙</button></span>
+    </div>`; }).join('')}
+  </div>` : ''}`;
   if (ui.game === 'forge') {
     ensureStock();
     return head + `
@@ -372,11 +469,11 @@ function viewGame(s) {
       <button class="btn block" style="margin-top:12px" data-act="reroll" ${s.coins >= rerollCost(L) ? '' : 'disabled'}>🎲 Renouveler le stock · ${rerollCost(L)} 🪙</button>
     </div>`;
   }
-  return head + `
+  return head + extra + `
   <div class="card">
     <span class="label">Équipement · ${Object.keys(g.gear).length} / ${G_SLOTS.length}</span>
     <div class="gear-grid">${G_SLOTS.map(([id, name, icon]) => { const it = g.gear[id]; return `<div class="gear-slot ${it ? '' : 'empty'}" style="--r:${it ? G_TIERS[it.tier][2] : 'var(--line)'}">
-      <span class="gear-ico">${icon}</span><span class="small"><b>${it ? esc(it.name) : name}</b><br><span class="muted">${it ? `niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}` : 'Vide'}</span></span></div>`; }).join('')}</div>
+      <span class="gear-ico">${icon}</span><span class="small"><b>${it ? esc(it.name) : name}</b><br><span class="muted">${it ? `niv. ${it.lvl}${it.atk ? ` · ATQ ${it.atk}` : ''}${it.hp ? ` · PV ${it.hp}` : ''}` : 'Vide'}</span>${it && Object.keys(it.fx || {}).length ? `<br><span class="fx-line">${fxText(it.fx)}</span>` : ''}</span></div>`; }).join('')}</div>
     <p class="muted small" style="margin-top:10px">Bonus d'équipement : +${gt.atk} ATQ · +${gt.hp} PV. Les compagnons en profitent à moitié.</p>
   </div>
   <div class="card">
@@ -385,11 +482,39 @@ function viewGame(s) {
       <span class="t"><b>${sp.name}</b> · ${sp.role}<br><span class="muted small">${sp.desc}${u ? ` · ATQ ${u.atk} · PV ${u.hp}` : ''}</span></span>
       ${u ? '<span class="chip good">Recruté</span>' : `<span class="chip">🔒 Niv. ${sp.lvl}</span>`}</div>`; }).join('')}
   </div>
-  <p class="muted small" style="margin-top:12px">Ton équipe combat seule, même quand l'app est fermée (jusqu'à 12 h de rattrapage). Les quêtes la rendent plus forte : l'XP fait monter ton niveau, l'or achète l'équipement. Chaque boss vaincu pour la première fois rapporte de l'or.</p>`;
+  <p class="muted small" style="margin-top:12px">Ton équipe combat seule, même quand l'app est fermée (jusqu'à 12 h de rattrapage). Les quêtes la rendent plus forte : l'XP fait monter ton niveau, l'or achète l'équipement. Chaque boss vaincu pour la première fois rapporte de l'or et un coffre, comme chaque journée parfaite. Les objets de coffre peuvent porter des effets spéciaux : ${G_AFFIX.map(a => `${a[2]} ${a[1].toLowerCase()} (${a[5]})`).join(', ')}.</p>`;
 }
 
+function equipItem(item) {
+  const g = gstate(), old = g.gear[item.slot];
+  if (old) g.earned += Math.floor(old.price / 4);
+  g.gear[item.slot] = item;
+  arena.battle = null;
+  return old;
+}
 Object.assign(actions, {
   gameTab: id => { ui.game = id; render(); },
+  openChest: id => {
+    const g = gstate(), c = g.chests.find(x => x.id === id);
+    if (!c) return;
+    const it = makeLoot(compute().level, seeded('chest' + c.id), c.src === 'boss');
+    g.chests = g.chests.filter(x => x !== c); g.loot.unshift(it);
+    save(); render(); toast(`${c.src === 'boss' ? '💀' : '🎁'} ${it.name} (${G_TIERS[it.tier][0]})${Object.keys(it.fx).length ? ' · ' + fxText(it.fx) : ''}`, true);
+  },
+  equipLoot: i => {
+    const g = gstate(), it = g.loot[+i];
+    if (!it) return;
+    const old = g.gear[it.slot];
+    if (old && !confirm(`Équiper « ${it.name} » ? Ton ${old.name} sera revendu ${Math.floor(old.price / 4)} pièces.`)) return;
+    g.loot.splice(+i, 1); equipItem(it);
+    save(); render(); toast(`${slotOf(it.slot)[2]} ${it.name} équipé`, true);
+  },
+  sellLoot: i => {
+    const g = gstate(), it = g.loot[+i];
+    if (!it) return;
+    g.loot.splice(+i, 1); g.earned += Math.floor(it.price / 2);
+    save(); render(); toast(`+${Math.floor(it.price / 2)} 🪙 : ${it.name} vendu`);
+  },
   buyGear: i => {
     const g = gstate(), it = g.stock[+i], s = compute();
     if (!it || it.sold || s.coins < it.price) return;
