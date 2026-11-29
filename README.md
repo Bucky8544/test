@@ -16,7 +16,13 @@ Tracker d'habitudes gamifié : tes habitudes sont des quêtes, chaque quête ter
 - **Avant / après** : mesures notées au fil du temps (poids, heure de réveil, temps d'écran…) comparées au point de départ.
 - **Entraînement** : séances modèles avec tes exercices, saisie des séries et charges, chronomètre de repos, records personnels et courbes de progression.
 - **Arène** : mini-jeu idle. Ton héros (ton niveau) et jusqu'à 4 compagnons débloqués aux niveaux 5, 10, 20 et 35 affrontent seuls des vagues de monstres, même app fermée. L'or des quêtes achète l'équipement (11 emplacements, 5 raretés) chez le Forgeron ; chaque boss vaincu rapporte de l'or.
-- **Succès** : 23 badges à débloquer. Bonus de +25 XP pour chaque journée parfaite.
+- **Arène (suite)** : coffres de journée parfaite et de boss, butin avec effets spéciaux, compagnons qui montent de niveau, arbre de talents (1 point par niveau), donjon de la semaine débloqué par tes quêtes, familier (dragon, griffon ou kraken) qui grandit avec ta série.
+- **Statistiques par quête** : taux de réussite, séries, jours de la semaine qui coincent, tendance sur 8 semaines.
+- **Journal d'humeur et d'énergie** : une note rapide par jour, croisée avec tes quêtes pour voir ce qui te fait du bien.
+- **Quiz du jour** : 3 questions de culture générale et 1 question « Tour du monde » (194 pays : capitales, écritures), XP en Savoir.
+- **Objectifs à long terme** : reliés à des quêtes ou à un compteur, avec jalons, rythme et échéance.
+- **Bilan du mois** : titre du mois, XP, quêtes, boss et humeur.
+- **Succès** : 34 badges illustrés à débloquer. Bonus de +25 XP pour chaque journée parfaite.
 - **Hors-ligne et privé** : PWA installable, données stockées uniquement sur l'appareil (export / import JSON dans Profil).
 
 ## Lancer
@@ -27,4 +33,14 @@ Aucune dépendance ni étape de build : ce sont des fichiers statiques.
 npx serve .        # ou : python3 -m http.server
 ```
 
-Pour l'utiliser sur téléphone, héberge le dossier (ex. GitHub Pages : Settings → Pages → branche `main`), ouvre l'URL puis « Ajouter à l'écran d'accueil ».
+## Installer sur téléphone
+
+L'app est publiée avec GitHub Pages depuis la branche `main` (Settings → Pages → Source : *Deploy from a branch*, branche `main`, dossier `/ (root)`).
+
+1. Ouvre l'adresse de l'app sur ton téléphone.
+2. **iPhone** (Safari) : bouton Partager → « Sur l'écran d'accueil ». **Android** (Chrome) : menu ⋮ → « Installer l'application ».
+3. L'app s'ouvre ensuite en plein écran et fonctionne hors connexion.
+
+**Mises à jour** : chaque fusion dans `main` est publiée par GitHub Pages en une à deux minutes. L'app installée vérifie s'il y a une nouvelle version à chaque ouverture et se met à jour toute seule.
+
+**Tes données** restent uniquement sur ton téléphone (stockage du navigateur). Pense à faire de temps en temps « Exporter une sauvegarde » dans Profil.
