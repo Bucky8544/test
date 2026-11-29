@@ -119,7 +119,7 @@ const PET_SPECIES = {
   kraken: ['Kraken', ['🥚', '🦐', '🦑', '🐙'], 'Emporte tes mauvaises habitudes au fond des mers.'],
 };
 // Illustrations disponibles (assets/pets/<espèce>-<stade>.webp). Sans image, le familier reste un emoji.
-const PET_ART = new Set(['dragon-0', 'dragon-1', 'dragon-2', 'dragon-3', 'griffon-0', 'griffon-1', 'griffon-2', 'griffon-3', 'kraken-0', 'kraken-1', 'kraken-2']);
+const PET_ART = new Set(['dragon-0', 'dragon-1', 'dragon-2', 'dragon-3', 'griffon-0', 'griffon-1', 'griffon-2', 'griffon-3', 'kraken-0', 'kraken-1', 'kraken-2', 'kraken-3']);
 const petFile = (sp, st) => (PET_ART.has(`${sp}-${st}`) ? `assets/pets/${sp}-${st}.webp` : null);
 const petVisual = (sp, st, cls = '') => { const f = petFile(sp, st); return f ? `<img class="pet-img ${cls}" src="${f}" alt="" loading="lazy">` : PET_SPECIES[sp][1][st]; };
 const PET_IMG = {};
